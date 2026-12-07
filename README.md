@@ -37,10 +37,10 @@ It runs safety checks before writing anything: no empty lists, the allowlist, an
 validates them with sing-box, Xray and mihomo, then publishes them as a new GitHub release, but only
 when something changed since the last one. `releases/latest/download/<file>` always serves the newest copy.
 
-The `release` branch holds the whole release set plus every upstream geosite category and geoip country as
-`.srs` (`rule-set-geosite/`, `rule-set-geoip/`, from [SagerNet/sing-geosite](https://github.com/SagerNet/sing-geosite) and
+The `release` branch holds the whole release set, one folder per client (`shadowrocket/`, `sing-box/`, `mihomo/`, `xray/`, …; layout in `scripts/publish-branch.sh`), plus every upstream geosite category and geoip country as
+`.srs` in `sing-box/geosite/` and `sing-box/geoip/` (from [SagerNet/sing-geosite](https://github.com/SagerNet/sing-geosite) and
 [sing-geoip](https://github.com/SagerNet/sing-geoip)). It is one commit, force-pushed on each change (no history), with no
-size or file-count limit like a release has. `v2ray/` holds the full upstream `geosite.dat` ([v2fly/domain-list-community](https://github.com/v2fly/domain-list-community)) and `geoip.dat` ([v2fly/geoip](https://github.com/v2fly/geoip)), checked against their published sha256 (the root `geosite.dat` and `geoip.dat` are ours): <https://raw.githubusercontent.com/split-route/routing-rules/release/SHA256SUMS>.
+size or file-count limit like a release has. `v2ray/` holds the full upstream `geosite.dat` ([v2fly/domain-list-community](https://github.com/v2fly/domain-list-community)) and `geoip.dat` ([v2fly/geoip](https://github.com/v2fly/geoip)), checked against their published sha256 (`xray/geosite.dat` and `xray/geoip.dat` are ours): <https://raw.githubusercontent.com/split-route/routing-rules/release/SHA256SUMS>.
 The macOS app downloads its lists from there.
 
 ```sh
