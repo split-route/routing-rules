@@ -46,6 +46,8 @@ categories:
   - {name: cloudfront,   action: none,   enabled: true}
   - {name: fastly,       action: none,   enabled: true}
   - {name: gcore,        action: none,   enabled: true}
+  # Every CDN above in one list (for the splitroute core, which marks a server behind one: its address says nothing of where it is).
+  - {name: cdn,          action: none,   enabled: true, union: [arvancloud, parspack, derak, cloudflare, cloudfront, fastly, gcore]}
   - {name: telegram,     action: none,   enabled: true}
   - {name: tor-exit,     action: none,   enabled: true}
   - {name: netflix,      action: none,   enabled: true}

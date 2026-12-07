@@ -33,6 +33,8 @@ type Category struct {
 	Name    string `yaml:"name"`
 	Action  string `yaml:"action"` // reject | proxy | direct | none
 	Enabled bool   `yaml:"enabled"`
+	// Union makes the category the merge of the named categories' address lists (it takes no sources of its own).
+	Union []string `yaml:"union"`
 }
 
 type Source struct {
