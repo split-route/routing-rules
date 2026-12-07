@@ -123,6 +123,21 @@ func run(cfgPath, dist, cacheDir, allowPath, outDir, docsDir, canaryPath string)
 		}
 	}
 
+	// A union category is the merge of others, so one file answers "is this address behind any of them".
+	for _, c := range cfg.Categories {
+		b := byCat[c.Name]
+		if b == nil || len(c.Union) == 0 {
+			continue
+		}
+		var all []netip.Prefix
+		for _, name := range c.Union {
+			if m := byCat[name]; m != nil {
+				all = append(all, m.cidrs...)
+			}
+		}
+		b.cidrs = merge.CIDRs(all)
+	}
+
 	// REJECT lists never block allowlisted domains. Rules that also match
 	// ir-domains are kept: the configs check REJECT lists first, so they win.
 	var warns []string

@@ -1,14 +1,22 @@
 #!/usr/bin/env bash
 # Publishes every generated file as one orphan commit on the `release` branch, only when the
 # content changed. The branch is force-pushed on purpose: it always holds a single commit, so
-# thousands of files never pile up as history. Layout:
-#   /                      the release set ($REL: .list, .srs, .mrs, configs, geosite.dat ...) and SHA256SUMS,
-#                          so <raw base>/release/<name>.list works like releases/latest/download/<name>.list
-#   /clash/                the Clash text sources
-#   /rule-set-geosite/     every upstream geosite category as .srs (SagerNet/sing-geosite)
-#   /rule-set-geoip/       every upstream geoip country as .srs (SagerNet/sing-geoip)
-#   /v2ray/                the full upstream geosite.dat (v2fly/domain-list-community) and geoip.dat (v2fly/geoip)
-# Upstream sets live in their own folders so they never shadow our own geosite-*/geoip-* files.
+# thousands of files never pile up as history. One folder per client or purpose, and a folder
+# holds only what that client reads. Layout:
+#   shadowrocket/   RULE-SET .list files, shadowrocket.conf, routing-rules.sgmodule
+#   surge/          DOMAIN-SET lists (*-domainset.txt)
+#   sing-box/       rule-set/ (.srs), source/ (the .json each .srs is compiled from), config/ (route, dns)
+#   mihomo/         rule-set/ (.mrs), text/ (the text each .mrs is compiled from), config/ (clash.yaml, dns)
+#   xray/           geosite.dat, geoip.dat, config/ (xray and v2rayN routing, dns)
+#   karing/         karing.json
+#   adguard/        AdGuard Home / Pi-hole blocklists;  hosts/  hosts-format blocklists
+#   wireguard/ openvpn/ mikrotik/ cidr/ pac/   router, VPN and browser files
+#   rule-set-geosite/   every upstream geosite category as .srs (SagerNet/sing-geosite)
+#   rule-set-geoip/     every upstream geoip country as .srs (SagerNet/sing-geoip)
+#   v2ray/              the full upstream geosite.dat (v2fly/domain-list-community) and geoip.dat (v2fly/geoip)
+#   SHA256SUMS          every file, by its path in the branch
+# Upstream sets have their own folders so they never shadow our own geosite-*/geoip-* files. A generated file this script has
+# no folder for fails the run: a new output must be given its place here.
 # Run it from the repo root after the build, compile and assemble steps.
 # Needs REL, GH_TOKEN, GITHUB_REPOSITORY, GITHUB_SHA, BOT_NAME and BOT_EMAIL.
 # PUBLISH_DRY_RUN=1 builds the tree and prints what it would do, without pushing.
@@ -19,9 +27,34 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 tree=$work/tree
 mkdir "$tree"
-cp -R "$REL"/. "$tree/"
-rm -f "$tree/SHA256SUMS"   # rebuilt below for the whole tree
-cp -R out/clash "$tree/clash"
+
+# place <file> <folder>: puts a generated file in its folder of the branch.
+place() { mkdir -p "$tree/$2" && cp "$1" "$tree/$2/"; }
+for f in "$REL"/*; do
+  n=$(basename "$f")
+  case "$n" in
+    SHA256SUMS) ;;   # rebuilt below for the whole tree
+    *-domainset.txt) place "$f" surge ;;
+    adguard-*.txt) place "$f" adguard ;;
+    hosts-*.txt) place "$f" hosts ;;
+    *.list|shadowrocket.conf|routing-rules.sgmodule) place "$f" shadowrocket ;;
+    geo*-*.json) place "$f" sing-box/source ;;
+    *.srs) place "$f" sing-box/rule-set ;;
+    sing-box-*.json) place "$f" sing-box/config ;;
+    *.mrs) place "$f" mihomo/rule-set ;;
+    clash.yaml|clash-dns.yaml) place "$f" mihomo/config ;;
+    geosite.dat|geoip.dat) place "$f" xray ;;
+    xray-*.json|v2rayn-routing.json) place "$f" xray/config ;;
+    karing.json) place "$f" karing ;;
+    wireguard-*.txt) place "$f" wireguard ;;
+    openvpn-*.txt) place "$f" openvpn ;;
+    mikrotik-*.rsc) place "$f" mikrotik ;;
+    ir-cidr4.txt|ir-cidr6.txt) place "$f" cidr ;;
+    proxy.pac) place "$f" pac ;;
+    *) echo "::error::$n has no folder in the release branch (add it to scripts/publish-branch.sh)"; exit 1 ;;
+  esac
+done
+mkdir -p "$tree/mihomo/text" && cp out/clash/*.txt "$tree/mihomo/text/"
 
 # fetch_geo <repo> <dir> <min files>: the rule-set branch of a SagerNet geo repo, checked before use.
 # A failed or implausible fetch keeps the branch as it is: yesterday's lists beat none.
@@ -63,6 +96,7 @@ mv "$work/SHA256SUMS" "$tree/SHA256SUMS"
 echo "$branch branch: $(wc -l < "$tree/SHA256SUMS") files, $(du -sm "$tree" | cut -f1) MB"
 
 if [ "${PUBLISH_DRY_RUN:-}" = 1 ]; then
+  (cd "$tree" && find . -mindepth 2 -type f ! -path "./rule-set-*" ! -path "./v2ray/*" | sed "s#^\./##" | sort)
   echo "dry run: not pushing"
   exit 0
 fi
