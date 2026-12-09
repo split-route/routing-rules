@@ -52,8 +52,8 @@ func TestTreeFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, p := range []string{
-		"txt/domain/ir.txt", "txt/ip/ir.txt", "shadowrocket/domain/ir.list", "shadowrocket/ip/ir.list",
-		"mikrotik/ir.rsc", "v2ray/geosite.dat", "v2ray/geoip.dat", "adguard/category-ads-all.txt", "adguard/default.txt",
+		"txt/domain/ir.txt", "txt/ip/geoip-ir.txt", "shadowrocket/domain/ir.list", "shadowrocket/ip/geoip-ir.list",
+		"mikrotik/geoip-ir.rsc", "v2ray/geosite.dat", "v2ray/geoip.dat", "adguard/category-ads-all.txt", "adguard/default.txt",
 	} {
 		if _, ok := tree[p]; !ok {
 			t.Errorf("missing %s", p)
