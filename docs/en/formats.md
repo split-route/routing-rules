@@ -12,7 +12,7 @@ Every tag is also published as a plain text list, and every IP tag as a MikroTik
 | File | Contents |
 |------|----------|
 | `txt/ip/<tag>.txt` | One IP range per line, IPv4 and IPv6 |
-| `txt/domain/<tag>.txt` | One rule per line in [v2fly syntax](https://github.com/v2fly/domain-list-community#syntax): `domain:` (the domain and its subdomains), `full:` (exactly that domain), `keyword:`, `regexp:` |
+| `txt/domain/<tag>.txt` | One domain per line, no prefixes. Treat each as the domain and its subdomains. Keyword and regex rules are left out |
 
 Example: the Iranian IP ranges.
 

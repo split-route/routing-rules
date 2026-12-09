@@ -12,7 +12,7 @@ icon: material/file-document-outline
 | فایل | محتوا |
 |------|-------|
 | `txt/ip/<tag>.txt` | هر خط یک بازه IP، هم IPv4 هم IPv6 |
-| `txt/domain/<tag>.txt` | هر خط یک قانون با [نحو v2fly](https://github.com/v2fly/domain-list-community#syntax): `domain:` (دامنه و زیردامنه‌هایش)، `full:` (فقط همان دامنه)، `keyword:`، `regexp:` |
+| `txt/domain/<tag>.txt` | هر خط یک دامنه، بدون پیشوند. هر خط را دامنه و زیردامنه‌هایش حساب کنید. قانون‌های keyword و regex در لیست نیستند |
 
 مثال: بازه‌های IP ایران.
 

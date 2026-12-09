@@ -12,7 +12,7 @@
   "One file per tag, on the `release` branch. `<tag>` is a v2fly geosite tag (`google`, `category-ads-all`, `google@cn`), a country code (`ir`, `us`) or one of ours (`cdn`, `private`). `ir` and `category-ads-all` include this project's own sources.": "برای هر برچسب یک فایل، در شاخه `release`. `<tag>` یکی از برچسب‌های geosite در v2fly (`google`، `category-ads-all`، `google@cn`)، کد یک کشور (`ir`، `us`) یا یکی از برچسب‌های خود این پروژه (`cdn`، `private`) است. `ir` و `category-ads-all` منابع خود این پروژه را هم دارند.",
   "PROXY": "PROXY (پراکسی)",
   "Plain text, one IP range per line (IPv4 and IPv6)": "متن ساده، هر خط یک بازه IP (IPv4 و IPv6)",
-  "Plain text, one rule per line in v2fly syntax (`domain:`, `full:`, `keyword:`, `regexp:`)": "متن ساده، هر خط یک قانون با نحو v2fly (`domain:`، `full:`، `keyword:`، `regexp:`)",
+  "Plain text, one domain per line (no keyword or regex rules)": "متن ساده، هر خط یک دامنه (بدون قانون keyword و regex)",
   "REJECT": "REJECT (مسدود)",
   "Ready-made configs, published as assets of the latest GitHub release. They point at the rule-sets below.": "کانفیگ‌های آماده که به‌عنوان بخشی از آخرین نسخه گیت‌هاب منتشر می‌شوند. به rule-setهای پایین اشاره می‌کنند.",
   "Rule-sets": "rule-setها",
