@@ -5,10 +5,10 @@ icon: material/cube-outline
 # sing-box
 
 rule-setها با نسخه ۱ قالب ساخته می‌شوند، پس با sing-box نسخه ۱.۸ به بعد و برنامه‌هایی با هسته‌های قدیمی‌تر
-(Karing، Hiddify، NekoBox و …) کار می‌کنند. نام فایل‌ها مثل
-[SagerNet/sing-geosite](https://github.com/SagerNet/sing-geosite) و
-[sing-geoip](https://github.com/SagerNet/sing-geoip) است: `geosite-<tag>.srs` و `geoip-<tag>.srs`. پس کانفیگی که از
-آن‌ها استفاده می‌کند فقط با عوض کردن لینک جابه‌جا می‌شود.
+(Karing، Hiddify، NekoBox و …) کار می‌کنند. rule-setهای دامنه در `sing-box/domain/` و rule-setهای IP در
+`sing-box/ip/` هستند. فایل کشورها `geosite-<cc>.srs` و `geoip-<cc>.srs` نام دارند (`geoip-us.srs`) و بقیه لیست‌ها
+همان نام ساده خودشان را دارند (`google.srs`، `cdn.srs`). این نام‌ها با `sing-geosite` و `sing-geoip` ساگرنت فرق دارد،
+چون آنجا همه فایل‌ها پیشوند دارند؛ پس کانفیگی که از آن‌ها استفاده می‌کند لینک‌های جدید می‌خواهد.
 
 ## rule-setها را به کانفیگ خودتان اضافه کنید
 
@@ -20,21 +20,21 @@ rule-setها با نسخه ۱ قالب ساخته می‌شوند، پس با si
         "tag": "geosite-category-ads-all",
         "type": "remote",
         "format": "binary",
-        "url": "https://raw.githubusercontent.com/split-route/routing-rules/release/sing-box/geosite/geosite-category-ads-all.srs",
+        "url": "https://raw.githubusercontent.com/split-route/routing-rules/release/sing-box/domain/category-ads-all.srs",
         "download_detour": "proxy"
       },
       {
         "tag": "geosite-ir",
         "type": "remote",
         "format": "binary",
-        "url": "https://raw.githubusercontent.com/split-route/routing-rules/release/sing-box/geosite/geosite-ir.srs",
+        "url": "https://raw.githubusercontent.com/split-route/routing-rules/release/sing-box/domain/geosite-ir.srs",
         "download_detour": "proxy"
       },
       {
         "tag": "geoip-ir",
         "type": "remote",
         "format": "binary",
-        "url": "https://raw.githubusercontent.com/split-route/routing-rules/release/sing-box/geoip/geoip-ir.srs",
+        "url": "https://raw.githubusercontent.com/split-route/routing-rules/release/sing-box/ip/geoip-ir.srs",
         "download_detour": "proxy"
       }
     ],
@@ -51,11 +51,12 @@ rule-setها از طریق `proxy` دانلود (`download_detour`) و خودک�
 
 ## برچسب‌ها { #tags }
 
-هر فایل `sing-box/geosite/geosite-<tag>.srs` یا `sing-box/geoip/geoip-<tag>.srs` است:
+هر فایل `sing-box/domain/<name>.srs` یا `sing-box/ip/<name>.srs` است. `<name>` همان برچسب است و فقط برای کشورها
+پیشوند `geosite-` یا `geoip-` دارد:
 
 - **geosite**: همه برچسب‌های [v2fly domain-list-community](https://github.com/v2fly/domain-list-community)
-  (`google`، `netflix`، `category-ads-all` و …) و برای هر attribute یک لیست جدا (`geosite-google@cn.srs`).
-- **geoip**: همه کشورها (`geoip-us`، `geoip-de` و …) از [DB-IP](https://db-ip.com) و `private`.
+  (`domain/google.srs`، `domain/category-ads-all.srs` و …) و برای هر attribute یک لیست جدا (`domain/google_cn.srs`).
+- **geoip**: همه کشورها (`ip/geoip-us.srs`، `ip/geoip-de.srs` و …) از [DB-IP](https://db-ip.com)، به‌علاوه `ip/private.srs` و لیست‌های فقط IP این پروژه.
 - **برچسب‌های این پروژه**: `ir` (دامنه و بازه IP)، `category-ads-all`، `malware`، `phishing`، `cryptominers`،
   `sanctioned`، `social`، `nsfw`، `tracking`، `ads-lite`، لیست‌های CDN و بیشتر. ببینید
   [لینک فایل‌ها](urls.md#rule-sets) و [صفحه اول](index.md#tags-made-by-this-project).

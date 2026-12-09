@@ -14,11 +14,11 @@ Inspired by [Chocolate4U/Iran-v2ray-rules](https://github.com/Chocolate4U/Iran-v
   domains and IP ranges; everything else through the tunnel.
 
 **Outputs.** Rule-sets are on the `release` branch, one folder per format (`<tag>` is a v2fly tag, a country code or
-one of ours):
+one of ours; `<name>` is the tag, with a `geosite-` or `geoip-` prefix only for countries):
 
 | Folder | Files |
 |--------|-------|
-| `sing-box/` | `geosite/geosite-<tag>.srs`, `geoip/geoip-<tag>.srs` |
+| `sing-box/` | `domain/<name>.srs`, `ip/<name>.srs` |
 | `shadowrocket/` | `domain/<tag>.list`, `ip/<tag>.list` |
 | `txt/` | `domain/<tag>.txt` (bare domains), `ip/<tag>.txt` |
 | `v2ray/` | `geosite.dat`, `geoip.dat` |

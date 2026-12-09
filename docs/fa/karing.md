@@ -32,12 +32,12 @@ Karing خودش rule-setها را دانلود و آپدیت می‌کند، پ�
 
 ## محتوا
 
-| گروه | عمل | rule-setها |
+| گروه | عمل | rule-setها (پوشه و نام در `sing-box/`) |
 |------|-----|-----------|
-| 🚫 Block | `block` | `geoip-ir-injected` (آدرس‌های صفحه مسدودسازی DNS)، `geosite-malware`، `geoip-malware`، `geosite-phishing`، `geoip-phishing`، `geosite-cryptominers`، `geosite-category-ads-all` |
-| ✅ Direct | `direct` | `geosite-private`، `geoip-private` (نام‌های محلی و بازه‌های خصوصی)، `geosite-ir`، `geoip-ir` |
+| 🚫 Block | `block` | `ip/ir-injected` (آدرس‌های صفحه مسدودسازی DNS)، `domain/malware`، `ip/malware`، `domain/phishing`، `ip/phishing`، `domain/cryptominers`، `domain/category-ads-all` |
+| ✅ Direct | `direct` | `domain/private`، `ip/private` (نام‌های محلی و بازه‌های خصوصی)، `domain/geosite-ir`، `ip/geoip-ir` |
 
-بقیه ترافیک از پراکسی‌ای که در Karing انتخاب کرده‌اید عبور می‌کند. `geosite-ir` دامنه‌های `.ir` و
+بقیه ترافیک از پراکسی‌ای که در Karing انتخاب کرده‌اید عبور می‌کند. `domain/geosite-ir` دامنه‌های `.ir` و
 `.ایران` را هم شامل می‌شود، پس قانون جداگانه‌ای برای `.ir` لازم نیست.
 
 !!! tip "افزودن قوانین خودتان"
@@ -45,5 +45,5 @@ Karing خودش rule-setها را دانلود و آپدیت می‌کند، پ�
     اضافه کنید. ایمپورت نسخه جدید این فایل ممکن است آن تغییرات را پاک کند، پس قوانین خودتان را در گروهی
     جداگانه نگه دارید.
 
-برای rule-setهای بیشتر (`geosite-nsfw`، `geoip-telegram`، هر برچسب v2fly و …) لینک `.srs` آن‌ها را به یک گروه اضافه
+برای rule-setهای بیشتر (`domain/nsfw`، `ip/telegram`، هر برچسب v2fly و …) لینک `.srs` آن‌ها را به یک گروه اضافه
 کنید؛ ببینید [sing-box](sing-box.md#tags).

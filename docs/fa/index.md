@@ -98,7 +98,7 @@ NekoBox و برنامه‌های دیگر مبتنی بر آن‌ها).
 
     ---
 
-    rule-setهای `.srs` برای همه برچسب‌ها، با نام‌گذاری SagerNet.
+    rule-setهای `.srs` برای همه برچسب‌ها، در پوشه‌های `domain/` و `ip/`.
 
     [:octicons-arrow-left-24: راهنما](sing-box.md)
 

@@ -3,7 +3,7 @@
 # as one orphan commit on the `release` branch, only when the content changed. The branch is force-pushed
 # on purpose: it always holds a single commit, so thousands of files never pile up as history.
 # Layout (one folder per format; <tag> is a v2fly geosite tag, a country code or one of ours):
-#   sing-box/geosite/geosite-<tag>.srs   sing-box/geoip/geoip-<tag>.srs
+#   sing-box/domain/<name>.srs           sing-box/ip/<name>.srs   (<name>: geosite-/geoip- prefix for countries only)
 #   shadowrocket/domain/<tag>.list       shadowrocket/ip/<tag>.list
 #   txt/domain/<tag>.txt                 txt/ip/<tag>.txt
 #   v2ray/geosite.dat                    v2ray/geoip.dat
@@ -22,8 +22,8 @@ tree=$work/tree
 cp -R "$src" "$tree"
 
 # A partial tree must never replace a good branch: refuse before pushing.
-for f in sing-box/geosite/geosite-ir.srs sing-box/geoip/geoip-ir.srs v2ray/geosite.dat v2ray/geoip.dat \
-  txt/domain/ir.txt txt/ip/geoip-ir.txt shadowrocket/domain/ir.list shadowrocket/ip/geoip-ir.list adguard/default.txt; do
+for f in sing-box/domain/geosite-ir.srs sing-box/ip/geoip-ir.srs v2ray/geosite.dat v2ray/geoip.dat \
+  txt/domain/geosite-ir.txt txt/ip/geoip-ir.txt shadowrocket/domain/geosite-ir.list shadowrocket/ip/geoip-ir.list adguard/default.txt; do
   [ -s "$tree/$f" ] || { echo "::error::$f is missing or empty; $branch branch left as it is"; exit 1; }
 done
 n=$(find "$tree" -type f | wc -l | tr -d ' ')

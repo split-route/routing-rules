@@ -98,7 +98,7 @@ other apps built on them).
 
     ---
 
-    `.srs` rule-sets for every tag, named like SagerNet's.
+    `.srs` rule-sets for every tag, in `domain/` and `ip/` folders.
 
     [:octicons-arrow-right-24: Guide](sing-box.md)
 

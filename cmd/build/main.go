@@ -242,14 +242,14 @@ func run(cfgPath, dist, cacheDir, allowPath, outDir, docsDir, canaryPath, treeDi
 	base, releaseURL := strings.TrimRight(st.BaseURL, "/"), strings.TrimRight(st.ReleaseURL, "/")
 	rules := buildConfRules(cfg.Categories, sets)
 	conf, err := emit.Conf(emit.ConfData{Repo: st.RepoURL, BaseURL: base, ReleaseURL: releaseURL, Self: "shadowrocket.conf",
-		Before: slices.Concat(shadowrocketRules(base, "REJECT", rules.Early), shadowrocketRules(base, "DIRECT", rules.Private),
-			shadowrocketRules(base, "REJECT", rules.Reject), shadowrocketRules(base, "PROXY", rules.Proxy)),
-		After: shadowrocketRules(base, "DIRECT", rules.Direct)})
+		Before: slices.Concat(shadowrocketRules(world, base, "REJECT", rules.Early), shadowrocketRules(world, base, "DIRECT", rules.Private),
+			shadowrocketRules(world, base, "REJECT", rules.Reject), shadowrocketRules(world, base, "PROXY", rules.Proxy)),
+		After: shadowrocketRules(world, base, "DIRECT", rules.Direct)})
 	if err != nil {
 		return err
 	}
 	// Karing has no PROXY group here: unmatched traffic already uses the selected proxy.
-	karing, err := emit.Karing(srsURLs(base, rules.Early, rules.Reject), srsURLs(base, rules.Private, rules.Direct))
+	karing, err := emit.Karing(srsURLs(world, base, rules.Early, rules.Reject), srsURLs(world, base, rules.Private, rules.Direct))
 	if err != nil {
 		return err
 	}
@@ -274,7 +274,7 @@ func run(cfgPath, dist, cacheDir, allowPath, outDir, docsDir, canaryPath, treeDi
 	if err := os.MkdirAll(outDir, 0o755); err != nil {
 		return err
 	}
-	checks, err := json.MarshalIndent(toolChecks(canaries, cfg.Categories, rules), "", "  ")
+	checks, err := json.MarshalIndent(toolChecks(world, canaries, cfg.Categories, rules), "", "  ")
 	if err != nil {
 		return err
 	}
