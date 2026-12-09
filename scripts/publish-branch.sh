@@ -23,7 +23,7 @@ cp -R "$src" "$tree"
 
 # A partial tree must never replace a good branch: refuse before pushing.
 for f in sing-box/geosite/geosite-ir.srs sing-box/geoip/geoip-ir.srs v2ray/geosite.dat v2ray/geoip.dat \
-  txt/domain/ir.txt txt/ip/ir.txt shadowrocket/domain/ir.list shadowrocket/ip/ir.list adguard/default.txt; do
+  txt/domain/ir.txt txt/ip/geoip-ir.txt shadowrocket/domain/ir.list shadowrocket/ip/geoip-ir.list adguard/default.txt; do
   [ -s "$tree/$f" ] || { echo "::error::$f is missing or empty; $branch branch left as it is"; exit 1; }
 done
 n=$(find "$tree" -type f | wc -l | tr -d ' ')

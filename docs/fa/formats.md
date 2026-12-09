@@ -12,19 +12,22 @@ icon: material/file-document-outline
 | فایل | محتوا |
 |------|-------|
 | `txt/ip/<tag>.txt` | هر خط یک بازه IP، هم IPv4 هم IPv6 |
-| `txt/domain/<tag>.txt` | هر خط یک قانون با [نحو v2fly](https://github.com/v2fly/domain-list-community#syntax): `domain:` (دامنه و زیردامنه‌هایش)، `full:` (فقط همان دامنه)، `keyword:`، `regexp:` |
+| `txt/domain/<tag>.txt` | هر خط یک دامنه، بدون پیشوند. هر خط را دامنه و زیردامنه‌هایش حساب کنید. قانون‌های keyword و regex در لیست نیستند |
+
+در پوشه‌های متنی، Shadowrocket و MikroTik، لیست IP کشورها با نام `geoip-<cc>` است (`geoip-us`، `geoip-ir`)؛
+برچسب‌های IP دیگر همان نام خود را دارند (`cdn`، `telegram`).
 
 مثال: بازه‌های IP ایران.
 
 ```
-https://raw.githubusercontent.com/split-route/routing-rules/release/txt/ip/ir.txt
+https://raw.githubusercontent.com/split-route/routing-rules/release/txt/ip/geoip-ir.txt
 ```
 
 بازه‌های IPv4 را در `ipset` لود کنید:
 
 ```sh
 ipset create ir hash:net
-curl -fsSL https://raw.githubusercontent.com/split-route/routing-rules/release/txt/ip/ir.txt | grep -v : | while read -r net; do ipset add ir "$net"; done
+curl -fsSL https://raw.githubusercontent.com/split-route/routing-rules/release/txt/ip/geoip-ir.txt | grep -v : | while read -r net; do ipset add ir "$net"; done
 ```
 
 ## MikroTik
@@ -33,8 +36,8 @@ curl -fsSL https://raw.githubusercontent.com/split-route/routing-rules/release/t
 می‌کند. اجرای دوباره‌اش لیست را آپدیت می‌کند.
 
 ```
-/tool fetch url="https://raw.githubusercontent.com/split-route/routing-rules/release/mikrotik/ir.rsc" mode=https
-/import file-name=ir.rsc
+/tool fetch url="https://raw.githubusercontent.com/split-route/routing-rules/release/mikrotik/geoip-ir.rsc" mode=https
+/import file-name=geoip-ir.rsc
 ```
 
 !!! warning "توجه"

@@ -97,7 +97,7 @@ func writeDocPages(dir string, l *emit.Locale, cfg Config, health map[string]out
 		pattern("sing-box/geoip/geoip-<tag>.srs", T("sing-box rule-set, IP ranges (binary, format version 1)")),
 		pattern("shadowrocket/domain/<tag>.list", T("Shadowrocket `RULE-SET`, domains")),
 		pattern("shadowrocket/ip/<tag>.list", T("Shadowrocket `RULE-SET`, IP ranges")),
-		pattern("txt/domain/<tag>.txt", T("Plain text, one rule per line in v2fly syntax (`domain:`, `full:`, `keyword:`, `regexp:`)")),
+		pattern("txt/domain/<tag>.txt", T("Plain text, one domain per line (no keyword or regex rules)")),
 		pattern("txt/ip/<tag>.txt", T("Plain text, one IP range per line (IPv4 and IPv6)")),
 		pattern("mikrotik/<tag>.rsc", T("MikroTik RouterOS script: address list `<tag>`")),
 		row("v2ray/geosite.dat", T("v2ray / Xray domain tags, with `@attributes`")),

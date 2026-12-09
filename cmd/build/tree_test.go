@@ -52,8 +52,8 @@ func TestTreeFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, p := range []string{
-		"txt/domain/ir.txt", "txt/ip/ir.txt", "shadowrocket/domain/ir.list", "shadowrocket/ip/ir.list",
-		"mikrotik/ir.rsc", "v2ray/geosite.dat", "v2ray/geoip.dat", "adguard/category-ads-all.txt", "adguard/default.txt",
+		"txt/domain/ir.txt", "txt/ip/geoip-ir.txt", "shadowrocket/domain/ir.list", "shadowrocket/ip/geoip-ir.list",
+		"mikrotik/geoip-ir.rsc", "v2ray/geosite.dat", "v2ray/geoip.dat", "adguard/category-ads-all.txt", "adguard/default.txt",
 	} {
 		if _, ok := tree[p]; !ok {
 			t.Errorf("missing %s", p)
@@ -64,8 +64,8 @@ func TestTreeFiles(t *testing.T) {
 			t.Errorf("%s must not exist (direct lists are not block lists; a list of only regexes is empty for Shadowrocket)", p)
 		}
 	}
-	if got, want := string(tree["txt/domain/ir.txt"]), "domain:a.ir\ndomain:b.ir\nregexp:^x\\.ir$\n"; got != want {
-		t.Errorf("txt/domain/ir.txt = %q, want %q (sorted, v2fly syntax)", got, want)
+	if got, want := string(tree["txt/domain/ir.txt"]), "a.ir\nb.ir\n"; got != want {
+		t.Errorf("txt/domain/ir.txt = %q, want %q (sorted, bare names, regex skipped)", got, want)
 	}
 	if !strings.Contains(string(src["geosite/only-regex.json"]), "domain_regex") || src["geoip/ir.json"] == nil {
 		t.Errorf("sing-box sources: %v", slices.Collect(func(y func(string) bool) {

@@ -24,7 +24,7 @@ var (
 // treeFiles renders the publish tree (path -> content) and the sing-box source rule-sets (path -> content,
 // not published) that become sing-box/geosite/geosite-<tag>.srs and sing-box/geoip/geoip-<tag>.srs.
 //
-//	txt/domain/<tag>.txt, txt/ip/<tag>.txt          one rule or prefix per line (domains in v2fly syntax)
+//	txt/domain/<tag>.txt, txt/ip/<tag>.txt          (country IP files: geoip-<cc>) one name or prefix per line (bare domains; no keyword or regex rules)
 //	shadowrocket/domain|ip/<tag>.list               RULE-SET files; regexes are left out, Shadowrocket has none
 //	v2ray/geosite.dat, v2ray/geoip.dat              every tag, @attributes restored
 //	mikrotik/<tag>.rsc                              address lists, one per geoip tag
@@ -57,9 +57,10 @@ func treeFiles(w World, cats []Category) (tree, src map[string][]byte, err error
 			return nil, nil, fmt.Errorf("geoip %s: %w", tag, err)
 		}
 		src["geoip/"+tag+".json"] = b
-		tree["txt/ip/"+tag+".txt"] = emit.TextCIDRs(c)
-		tree["shadowrocket/ip/"+tag+".list"] = emit.List(tag, nil, c)
-		tree["mikrotik/"+tag+".rsc"] = emit.MikroTik(tag, c)
+		name := ipFileName(tag)
+		tree["txt/ip/"+name+".txt"] = emit.TextCIDRs(c)
+		tree["shadowrocket/ip/"+name+".list"] = emit.List(name, nil, c)
+		tree["mikrotik/"+name+".rsc"] = emit.MikroTik(name, c)
 		ipTags = append(ipTags, emit.Tag{Name: tag, CIDRs: c})
 	}
 	tree["v2ray/geosite.dat"] = emit.GeoSiteDat(foldAttrs(w.Sites))
@@ -78,6 +79,16 @@ func treeFiles(w World, cats []Category) (tree, src map[string][]byte, err error
 	}
 	tree["adguard/default.txt"] = emit.AdGuard("default (malware, phishing, cryptominers, ads)", merge.Domains(blocked))
 	return tree, src, nil
+}
+
+// ipFileName is the file name of an IP tag in the txt, shadowrocket and mikrotik folders. Country codes
+// get a "geoip-" prefix there so "us" can't be mistaken for a service; sing-box and v2ray keep bare tags.
+// ponytail: a country is any two-letter tag; none of our own tags is one, except ir, which is a country.
+func ipFileName(tag string) string {
+	if len(tag) == 2 {
+		return "geoip-" + tag
+	}
+	return tag
 }
 
 func sortedDomains(in []parse.Domain) []parse.Domain {

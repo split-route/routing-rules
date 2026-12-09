@@ -13,7 +13,7 @@ var sample = []parse.Domain{{Kind: parse.Suffix, Name: "a.ir"}, {Kind: parse.Exa
 func TestTextFormats(t *testing.T) {
 	cases := map[string]struct{ got, want string }{
 		"adguard": {string(AdGuard("x", sample)), "! Title: routing-rules x\n! Homepage: https://github.com/split-route/routing-rules\n||a.ir^\n||b.com^\n"},
-		"domains": {string(TextDomains(sample)), "domain:a.ir\nfull:b.com\nkeyword:ad\nregexp:^x\\.ir$\n"},
+		"domains": {string(TextDomains(sample)), "a.ir\nb.com\n"},
 		"cidrs":   {string(TextCIDRs([]netip.Prefix{netip.MustParsePrefix("2.144.0.0/14"), netip.MustParsePrefix("2a01::/32")})), "2.144.0.0/14\n2a01::/32\n"},
 	}
 	for name, c := range cases {

@@ -20,7 +20,7 @@ one of ours):
 |--------|-------|
 | `sing-box/` | `geosite/geosite-<tag>.srs`, `geoip/geoip-<tag>.srs` |
 | `shadowrocket/` | `domain/<tag>.list`, `ip/<tag>.list` |
-| `txt/` | `domain/<tag>.txt` (v2fly syntax), `ip/<tag>.txt` |
+| `txt/` | `domain/<tag>.txt` (bare domains), `ip/<tag>.txt` |
 | `v2ray/` | `geosite.dat`, `geoip.dat` |
 | `mikrotik/` | `<tag>.rsc` address lists |
 | `adguard/` | `default.txt`, `<tag>.txt` DNS blocklists |
