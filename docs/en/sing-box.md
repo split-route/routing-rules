@@ -5,9 +5,10 @@ icon: material/cube-outline
 # sing-box
 
 Rule-sets use format version 1, so they work with sing-box 1.8+ and apps built on older cores (Karing,
-Hiddify, NekoBox…). They are named like [SagerNet/sing-geosite](https://github.com/SagerNet/sing-geosite) and
-[sing-geoip](https://github.com/SagerNet/sing-geoip): `geosite-<tag>.srs` and `geoip-<tag>.srs`, so a config
-that uses those can switch by changing the URL.
+Hiddify, NekoBox…). Domain rule-sets are in `sing-box/domain/`, IP rule-sets in `sing-box/ip/`. Files of
+countries are named `geosite-<cc>.srs` and `geoip-<cc>.srs` (`geoip-us.srs`); every other list keeps its plain
+name (`google.srs`, `cdn.srs`). The names differ from SagerNet's `sing-geosite` and `sing-geoip`, where every file
+has the prefix, so a config that uses those needs new URLs.
 
 ## Add rule-sets to your config
 
@@ -19,21 +20,21 @@ that uses those can switch by changing the URL.
         "tag": "geosite-category-ads-all",
         "type": "remote",
         "format": "binary",
-        "url": "https://raw.githubusercontent.com/split-route/routing-rules/release/sing-box/geosite/geosite-category-ads-all.srs",
+        "url": "https://raw.githubusercontent.com/split-route/routing-rules/release/sing-box/domain/category-ads-all.srs",
         "download_detour": "proxy"
       },
       {
         "tag": "geosite-ir",
         "type": "remote",
         "format": "binary",
-        "url": "https://raw.githubusercontent.com/split-route/routing-rules/release/sing-box/geosite/geosite-ir.srs",
+        "url": "https://raw.githubusercontent.com/split-route/routing-rules/release/sing-box/domain/geosite-ir.srs",
         "download_detour": "proxy"
       },
       {
         "tag": "geoip-ir",
         "type": "remote",
         "format": "binary",
-        "url": "https://raw.githubusercontent.com/split-route/routing-rules/release/sing-box/geoip/geoip-ir.srs",
+        "url": "https://raw.githubusercontent.com/split-route/routing-rules/release/sing-box/ip/geoip-ir.srs",
         "download_detour": "proxy"
       }
     ],
@@ -50,17 +51,18 @@ Rule-sets are downloaded through `proxy` (`download_detour`) and refreshed autom
 
 ## Tags
 
-Every file is `sing-box/geosite/geosite-<tag>.srs` or `sing-box/geoip/geoip-<tag>.srs`:
+Every file is `sing-box/domain/<name>.srs` or `sing-box/ip/<name>.srs`. `<name>` is the tag, with a `geosite-` or
+`geoip-` prefix only for countries:
 
 - **geosite**: every [v2fly domain-list-community](https://github.com/v2fly/domain-list-community) tag
-  (`google`, `netflix`, `category-ads-all`…), plus one list per attribute (`geosite-google@cn.srs`).
-- **geoip**: every country (`geoip-us`, `geoip-de`…) from [DB-IP](https://db-ip.com), plus `private`.
+  (`domain/google.srs`, `domain/category-ads-all.srs`…), plus one list per attribute (`domain/google-cn.srs`).
+- **geoip**: every country (`ip/geoip-us.srs`, `ip/geoip-de.srs`…) from [DB-IP](https://db-ip.com), plus `ip/private.srs` and our IP-only lists.
 - **Ours**: `ir` (domains and IP ranges), `category-ads-all`, `malware`, `phishing`, `cryptominers`,
   `sanctioned`, `social`, `nsfw`, `tracking`, `ads-lite`, the CDN lists and more. See
   [File URLs](urls.md#rule-sets) and the [overview](index.md#tags-made-by-this-project).
 
-`geosite-ir` and `geoip-ir` are the v2fly and DB-IP lists with this project's own sources merged in, and
-`geosite-category-ads-all` is v2fly's ad list plus ours. `geosite-ir` includes the `.ir` and `.ایران` TLDs.
+`domain/geosite-ir.srs` and `ip/geoip-ir.srs` are the v2fly and DB-IP lists with this project's own sources merged in, and
+`domain/category-ads-all.srs` is v2fly's ad list plus ours. `geosite-ir` includes the `.ir` and `.ایران` TLDs.
 
 ## Matching Iranian IPs
 

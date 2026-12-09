@@ -44,7 +44,7 @@ don't need to re-import. To refresh now, long-press the config in the **Config**
 
 ## Rule order
 
-The rule lists are on the `release` branch: `shadowrocket/domain/<tag>.list` and `shadowrocket/ip/<tag>.list`. Country IP lists are named `geoip-<cc>` (`shadowrocket/ip/geoip-us.list`).
+The rule lists are on the `release` branch: `shadowrocket/domain/<tag>.list` and `shadowrocket/ip/<tag>.list`. Lists of countries are named `geoip-<cc>` and `geosite-<cc>` (`shadowrocket/ip/geoip-us.list`).
 
 | # | Rule | Action |
 |---|------|--------|

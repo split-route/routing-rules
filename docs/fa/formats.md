@@ -14,8 +14,8 @@ icon: material/file-document-outline
 | `txt/ip/<tag>.txt` | هر خط یک بازه IP، هم IPv4 هم IPv6 |
 | `txt/domain/<tag>.txt` | هر خط یک دامنه، بدون پیشوند. هر خط را دامنه و زیردامنه‌هایش حساب کنید. قانون‌های keyword و regex در لیست نیستند |
 
-در پوشه‌های متنی، Shadowrocket و MikroTik، لیست IP کشورها با نام `geoip-<cc>` است (`geoip-us`، `geoip-ir`)؛
-برچسب‌های IP دیگر همان نام خود را دارند (`cdn`، `telegram`).
+فایل کشورها برای لیست IP با نام `geoip-<cc>` و برای لیست دامنه با نام `geosite-<cc>` است (`geoip-us`، `geosite-ir`)؛
+برچسب‌های دیگر همان نام خود را دارند (`cdn`، `telegram`، `google`).
 
 مثال: بازه‌های IP ایران.
 

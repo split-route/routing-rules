@@ -43,8 +43,15 @@ func TestTreeFiles(t *testing.T) {
 			"ir":               {sfx("b.ir"), sfx("a.ir"), {Kind: parse.Regex, Name: `^x\.ir$`}},
 			"category-ads-all": {sfx("ad.example")},
 			"only-regex":       {{Kind: parse.Regex, Name: `^x$`}},
+			"adobe@ads":        {sfx("ads.adobe.example")},
+			"ap":               {sfx("ap.example")}, // two letters but not a country: stays bare
+			"hm":               {sfx("hm.example")}, // a country code in DB-IP but a brand in v2fly: stays bare
 		},
-		IPs: map[string][]netip.Prefix{"ir": {netip.MustParsePrefix("2.0.0.0/24")}},
+		IPs: map[string][]netip.Prefix{
+			"ir":  {netip.MustParsePrefix("2.0.0.0/24")},
+			"hm":  {netip.MustParsePrefix("4.0.0.0/24")},
+			"cdn": {netip.MustParsePrefix("3.0.0.0/24")},
+		},
 	}
 	cats := []Category{{Name: "ads", Action: "reject", Tag: "category-ads-all"}, {Name: "ir-domains", Action: "direct", Tag: "ir"}}
 	tree, src, err := treeFiles(w, cats)
@@ -52,7 +59,7 @@ func TestTreeFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, p := range []string{
-		"txt/domain/ir.txt", "txt/ip/geoip-ir.txt", "shadowrocket/domain/ir.list", "shadowrocket/ip/geoip-ir.list",
+		"txt/domain/geosite-ir.txt", "txt/ip/geoip-ir.txt", "txt/ip/cdn.txt", "txt/domain/adobe-ads.txt", "txt/domain/ap.txt", "txt/domain/hm.txt", "txt/ip/geoip-hm.txt", "shadowrocket/ip/cdn.list", "shadowrocket/domain/geosite-ir.list", "shadowrocket/ip/geoip-ir.list",
 		"mikrotik/geoip-ir.rsc", "v2ray/geosite.dat", "v2ray/geoip.dat", "adguard/category-ads-all.txt", "adguard/default.txt",
 	} {
 		if _, ok := tree[p]; !ok {
@@ -64,10 +71,10 @@ func TestTreeFiles(t *testing.T) {
 			t.Errorf("%s must not exist (direct lists are not block lists; a list of only regexes is empty for Shadowrocket)", p)
 		}
 	}
-	if got, want := string(tree["txt/domain/ir.txt"]), "a.ir\nb.ir\n"; got != want {
-		t.Errorf("txt/domain/ir.txt = %q, want %q (sorted, bare names, regex skipped)", got, want)
+	if got, want := string(tree["txt/domain/geosite-ir.txt"]), "a.ir\nb.ir\n"; got != want {
+		t.Errorf("txt/domain/geosite-ir.txt = %q, want %q (sorted, bare names, regex skipped)", got, want)
 	}
-	if !strings.Contains(string(src["geosite/only-regex.json"]), "domain_regex") || src["geoip/ir.json"] == nil {
+	if !strings.Contains(string(src["domain/only-regex.json"]), "domain_regex") || src["ip/geoip-ir.json"] == nil || src["ip/cdn.json"] == nil {
 		t.Errorf("sing-box sources: %v", slices.Collect(func(y func(string) bool) {
 			for k := range src {
 				if !y(k) {
@@ -75,5 +82,16 @@ func TestTreeFiles(t *testing.T) {
 				}
 			}
 		}))
+	}
+}
+
+func TestTreeFilesMergesAttributeAndPlainTag(t *testing.T) {
+	w := World{Sites: map[string][]parse.Domain{"a@b": {sfx("x.example")}, "a-b": {sfx("y.example"), sfx("x.example")}}}
+	tree, _, err := treeFiles(w, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := string(tree["txt/domain/a-b.txt"]), "x.example\ny.example\n"; got != want {
+		t.Errorf("txt/domain/a-b.txt = %q, want %q (a@b merged into a-b, deduped)", got, want)
 	}
 }

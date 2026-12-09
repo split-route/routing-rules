@@ -91,15 +91,15 @@ func writeDocPages(dir string, l *emit.Locale, cfg Config, health map[string]out
 	configs.Rows = append(configs.Rows,
 		releaseRow("shadowrocket.conf", T("Shadowrocket config: REJECT, PROXY, DIRECT, GEOIP, FINAL")),
 		releaseRow("karing.json", T("Karing custom diversion rules (Block, Direct)")))
-	sets := emit.DocSection{ID: emit.Slug("Rule-sets"), Title: T("Rule-sets"), Note: T("One file per tag, on the `release` branch. `<tag>` is a v2fly geosite tag (`google`, `category-ads-all`, `google@cn`), a country code (`ir`, `us`) or one of ours (`cdn`, `private`). `ir` and `category-ads-all` include this project's own sources.")}
+	sets := emit.DocSection{ID: emit.Slug("Rule-sets"), Title: T("Rule-sets"), Note: T("One file per tag, on the `release` branch. A tag is a v2fly geosite tag (`google`, `category-ads-all`, `google@cn`), a country code (`ir`, `us`) or one of ours (`cdn`, `private`). `<name>` is the tag (`google@cn` becomes `google-cn`, merged with a tag of that name), with a `geosite-` (domains) or `geoip-` (IP ranges) prefix only for countries: `geoip-us`, `geosite-ir`, but `cdn`. `ir` and `category-ads-all` include this project's own sources.")}
 	sets.Rows = append(sets.Rows,
-		pattern("sing-box/geosite/geosite-<tag>.srs", T("sing-box rule-set, domains (binary, format version 1)")),
-		pattern("sing-box/geoip/geoip-<tag>.srs", T("sing-box rule-set, IP ranges (binary, format version 1)")),
-		pattern("shadowrocket/domain/<tag>.list", T("Shadowrocket `RULE-SET`, domains")),
-		pattern("shadowrocket/ip/<tag>.list", T("Shadowrocket `RULE-SET`, IP ranges")),
-		pattern("txt/domain/<tag>.txt", T("Plain text, one domain per line (no keyword or regex rules)")),
-		pattern("txt/ip/<tag>.txt", T("Plain text, one IP range per line (IPv4 and IPv6)")),
-		pattern("mikrotik/<tag>.rsc", T("MikroTik RouterOS script: address list `<tag>`")),
+		pattern("sing-box/domain/<name>.srs", T("sing-box rule-set, domains (binary, format version 1)")),
+		pattern("sing-box/ip/<name>.srs", T("sing-box rule-set, IP ranges (binary, format version 1)")),
+		pattern("shadowrocket/domain/<name>.list", T("Shadowrocket `RULE-SET`, domains")),
+		pattern("shadowrocket/ip/<name>.list", T("Shadowrocket `RULE-SET`, IP ranges")),
+		pattern("txt/domain/<name>.txt", T("Plain text, one domain per line (no keyword or regex rules)")),
+		pattern("txt/ip/<name>.txt", T("Plain text, one IP range per line (IPv4 and IPv6)")),
+		pattern("mikrotik/<name>.rsc", T("MikroTik RouterOS script: address list `<tag>`")),
 		row("v2ray/geosite.dat", T("v2ray / Xray domain tags, with `@attributes`")),
 		row("v2ray/geoip.dat", T("v2ray / Xray IP tags")))
 	dnsf := emit.DocSection{ID: emit.Slug("AdGuard Home and Pi-hole"), Title: T("AdGuard Home and Pi-hole"), Note: T("DNS blocklists for AdGuard Home and Pi-hole v6.")}

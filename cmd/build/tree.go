@@ -18,32 +18,43 @@ import (
 // scripts/compile.sh compiles it from the source rule-sets (srcDirs) with the sing-box CLI.
 var (
 	treeDirs = []string{"txt", "shadowrocket", "v2ray", "mikrotik", "adguard"}
-	srcDirs  = []string{"geosite", "geoip"}
+	srcDirs  = []string{"domain", "ip"}
 )
 
 // treeFiles renders the publish tree (path -> content) and the sing-box source rule-sets (path -> content,
-// not published) that become sing-box/geosite/geosite-<tag>.srs and sing-box/geoip/geoip-<tag>.srs.
+// not published) that become sing-box/domain/<name>.srs and sing-box/ip/<name>.srs (<name> from World.fileName).
 //
-//	txt/domain/<tag>.txt, txt/ip/<tag>.txt          (country IP files: geoip-<cc>) one name or prefix per line (bare domains; no keyword or regex rules)
+//	txt/domain/<tag>.txt, txt/ip/<tag>.txt          (<name>: see World.fileName) one name or prefix per line (bare domains; no keyword or regex rules)
 //	shadowrocket/domain|ip/<tag>.list               RULE-SET files; regexes are left out, Shadowrocket has none
 //	v2ray/geosite.dat, v2ray/geoip.dat              every tag, @attributes restored
 //	mikrotik/<tag>.rsc                              address lists, one per geoip tag
 //	adguard/<tag>.txt, adguard/default.txt          block lists only: reject categories and the DNS-blocklist extras
 func treeFiles(w World, cats []Category) (tree, src map[string][]byte, err error) {
 	tree, src = map[string][]byte{}, map[string][]byte{}
+	// "aws@cn" and a tag named "aws-cn" share a file name: their domains are merged into one file.
+	byName := map[string][]parse.Domain{}
+	merged := map[string]bool{}
 	for _, tag := range slices.Sorted(maps.Keys(w.Sites)) {
-		d := sortedDomains(w.Sites[tag])
+		name := w.fileName("geosite", tag)
+		merged[name] = merged[name] || len(byName[name]) > 0 && len(w.Sites[tag]) > 0
+		byName[name] = append(byName[name], w.Sites[tag]...)
+	}
+	for _, name := range slices.Sorted(maps.Keys(byName)) {
+		d := sortedDomains(byName[name])
+		if merged[name] {
+			d = merge.Domains(byName[name])
+		}
 		if len(d) == 0 {
 			continue
 		}
 		b, err := emit.SingBoxDomains(d)
 		if err != nil {
-			return nil, nil, fmt.Errorf("geosite %s: %w", tag, err)
+			return nil, nil, fmt.Errorf("geosite %s: %w", name, err)
 		}
-		src["geosite/"+tag+".json"] = b
-		tree["txt/domain/"+tag+".txt"] = emit.TextDomains(d)
-		if l := emit.List(tag, d, nil); emit.CountRules(l) > 0 {
-			tree["shadowrocket/domain/"+tag+".list"] = l
+		src["domain/"+name+".json"] = b
+		tree["txt/domain/"+name+".txt"] = emit.TextDomains(d)
+		if l := emit.List(name, d, nil); emit.CountRules(l) > 0 {
+			tree["shadowrocket/domain/"+name+".list"] = l
 		}
 	}
 	var ipTags []emit.Tag
@@ -56,8 +67,8 @@ func treeFiles(w World, cats []Category) (tree, src map[string][]byte, err error
 		if err != nil {
 			return nil, nil, fmt.Errorf("geoip %s: %w", tag, err)
 		}
-		src["geoip/"+tag+".json"] = b
-		name := ipFileName(tag)
+		name := w.fileName("geoip", tag)
+		src["ip/"+name+".json"] = b
 		tree["txt/ip/"+name+".txt"] = emit.TextCIDRs(c)
 		tree["shadowrocket/ip/"+name+".list"] = emit.List(name, nil, c)
 		tree["mikrotik/"+name+".rsc"] = emit.MikroTik(name, c)
@@ -81,12 +92,21 @@ func treeFiles(w World, cats []Category) (tree, src map[string][]byte, err error
 	return tree, src, nil
 }
 
-// ipFileName is the file name of an IP tag in the txt, shadowrocket and mikrotik folders. Country codes
-// get a "geoip-" prefix there so "us" can't be mistaken for a service; sing-box and v2ray keep bare tags.
-// ponytail: a country is any two-letter tag; none of our own tags is one, except ir, which is a country.
-func ipFileName(tag string) string {
-	if len(tag) == 2 {
-		return "geoip-" + tag
+// siteCountries are the two-letter domain tags that are countries. Most two-letter v2fly tags are brands that
+// collide with a country code (hm = H&M, not Heard Island; sb, st), so a domain tag is not a country just because
+// DB-IP has the code. Add a country here when one of our categories merges into a new two-letter domain tag.
+var siteCountries = map[string]bool{"cn": true, "ir": true}
+
+// fileName is the file name of a tag in the per-tag formats (sing-box, shadowrocket, txt, mikrotik).
+// Only country tags carry the geosite-/geoip- prefix ("geoip-us"); kind is "geosite" or "geoip".
+// Every other tag keeps its bare name ("cdn", "google"), so no prefix suggests a geography it doesn't have.
+// An "@attribute" tag becomes "-attribute". An IP tag is a country when it is a two-letter DB-IP code; the .dat files keep bare tags.
+func (w World) fileName(kind, tag string) string {
+	// adobe@ads -> adobe-ads: no "@" in URLs. v2fly also has plain tags like aws-cn next to aws@cn (8 pairs);
+	// treeFiles merges those into one file.
+	tag = strings.ReplaceAll(tag, "@", "-")
+	if len(tag) == 2 && w.IPs[tag] != nil && (kind == "geoip" || siteCountries[tag]) {
+		return kind + "-" + tag
 	}
 	return tag
 }
