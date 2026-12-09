@@ -20,4 +20,4 @@ get() {
 get SagerNet/sing-box "v$SING_BOX_VERSION" "sing-box-$SING_BOX_VERSION-linux-amd64.tar.gz"
 tar xzf "sing-box-$SING_BOX_VERSION-linux-amd64.tar.gz" --strip-components=1 -C "$bin" "sing-box-$SING_BOX_VERSION-linux-amd64/sing-box"
 get XTLS/Xray-core "v$XRAY_VERSION" Xray-linux-64.zip
-unzip -q Xray-linux-64.zip xray -d "$bin"
+unzip -q -o Xray-linux-64.zip xray -d "$bin"
