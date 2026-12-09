@@ -42,13 +42,18 @@ func AdGuard(title string, domains []parse.Domain) []byte {
 	return b.Bytes()
 }
 
-// TextDomains renders a plain-text domain list in v2fly's syntax, one rule per
-// line (domain: suffix, full: exact, keyword:, regexp:), which keeps every rule kind.
+// TextDomains renders a bare domain list, one name per line. Suffix and exact
+// rules both become the plain name (consumers treat it as a suffix); keyword and
+// regex rules have no plain form and are left out.
 func TextDomains(domains []parse.Domain) []byte {
-	prefix := [...]string{parse.Suffix: "domain:", parse.Exact: "full:", parse.Keyword: "keyword:", parse.Regex: "regexp:"}
 	var b bytes.Buffer
+	seen := make(map[string]bool, len(domains))
 	for _, d := range domains {
-		b.WriteString(prefix[d.Kind] + d.Name + "\n")
+		if !d.Kind.Literal() || seen[d.Name] {
+			continue
+		}
+		seen[d.Name] = true
+		b.WriteString(d.Name + "\n")
 	}
 	return b.Bytes()
 }

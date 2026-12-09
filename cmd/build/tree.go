@@ -24,7 +24,7 @@ var (
 // treeFiles renders the publish tree (path -> content) and the sing-box source rule-sets (path -> content,
 // not published) that become sing-box/geosite/geosite-<tag>.srs and sing-box/geoip/geoip-<tag>.srs.
 //
-//	txt/domain/<tag>.txt, txt/ip/<tag>.txt          one rule or prefix per line (domains in v2fly syntax)
+//	txt/domain/<tag>.txt, txt/ip/<tag>.txt          one name or prefix per line (bare domains; no keyword or regex rules)
 //	shadowrocket/domain|ip/<tag>.list               RULE-SET files; regexes are left out, Shadowrocket has none
 //	v2ray/geosite.dat, v2ray/geoip.dat              every tag, @attributes restored
 //	mikrotik/<tag>.rsc                              address lists, one per geoip tag
