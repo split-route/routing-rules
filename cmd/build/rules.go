@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"maps"
 	"net/netip"
 	"os"
 	"slices"
@@ -90,56 +91,46 @@ func checkCanaries(path string, cats []Category, sets map[string]catRules) (cs [
 }
 
 // toolCheck is one known answer for cmd/verify to test against a compiled
-// file with the clients' own tools: File is a rule-set name ("geosite-ir")
-// or "proxy.pac"; Match says whether it must match Q (for the PAC file:
-// whether Q must go DIRECT).
+// sing-box rule-set: File is a rule-set name ("geosite-ir"); Match says
+// whether it must match Q.
 type toolCheck struct {
 	File  string `json:"file"`
 	Q     string `json:"q"`
 	Match bool   `json:"match"`
 }
 
-// toolChecks turns the canaries into checks of the compiled rule-sets and
-// the PAC file, so data/canaries.txt is the one list of known answers.
-func toolChecks(cs []canary, g geo) []toolCheck {
-	have := map[string]bool{}
-	for _, t := range g.sites {
-		have["geosite-"+t.Name] = true
+// toolChecks turns the canaries into checks of the compiled rule-sets, so
+// data/canaries.txt is the one list of known answers.
+func toolChecks(cs []canary, cats []Category, r confRules) []toolCheck {
+	tagOf := map[string]string{"ir TLD": "ir"} // canary list name -> published tag
+	for _, c := range cats {
+		tagOf[c.Name] = c.TagName()
 	}
-	for _, t := range g.ips {
-		have["geoip-"+t.Name] = true
+	have := map[string]bool{}
+	for _, ref := range slices.Concat(r.Early, r.Private, r.Reject, r.Proxy, r.Direct) {
+		if ref.Sites {
+			have["geosite-"+ref.Tag] = true
+		}
+		if ref.IPs {
+			have["geoip-"+ref.Tag] = true
+		}
 	}
 	var out []toolCheck
 	for _, c := range cs {
-		_, err := netip.ParseAddr(c.q)
 		kind := "geosite-"
-		if err == nil {
+		if _, err := netip.ParseAddr(c.q); err == nil {
 			kind = "geoip-"
 		}
-		switch c.list {
-		case "": // default rule: no rule-set the configs use may match
-			for _, f := range g.route.All {
+		if c.list == "" { // default rule: no rule-set the configs use may match
+			for _, f := range slices.Sorted(maps.Keys(have)) {
 				if strings.HasPrefix(f, kind) {
 					out = append(out, toolCheck{f, c.q, false})
 				}
 			}
-			if kind == "geosite-" {
-				out = append(out, toolCheck{"proxy.pac", c.q, false})
-			}
 			continue
-		case "ir TLD", "ir-domains": // geosite-ir and the PAC file include the TLDs
-			out = append(out, toolCheck{"proxy.pac", c.q, true})
-		case "private": // the PAC file only knows plain names and private IPv4 ranges
-			if err == nil || !strings.Contains(c.q, ".") {
-				out = append(out, toolCheck{"proxy.pac", c.q, true})
-			}
 		}
-		tag := "ir"
-		if c.list != "ir TLD" {
-			tag = geoTag(c.list)
-		}
-		if have[kind+tag] {
-			out = append(out, toolCheck{kind + tag, c.q, true})
+		if f := kind + tagOf[c.list]; have[f] {
+			out = append(out, toolCheck{f, c.q, true})
 		}
 	}
 	return out
@@ -151,111 +142,78 @@ type catRules struct {
 	cidrs   []netip.Prefix
 }
 
-type geo struct {
-	sites, ips []emit.Tag
-	route      emit.RouteData // BaseURL is filled in by the caller
+// ruleRef is a published tag a config points at; Sites and IPs say which of its two rule-sets exist.
+type ruleRef struct {
+	Tag        string
+	Sites, IPs bool
 }
 
-// geoTag maps a category to its v2ray/sing-box tag (Chocolate4U naming).
-func geoTag(cat string) string {
-	switch cat {
-	case "ir-domains", "ir-cidr":
-		return "ir"
-	case "tor-exit":
-		return "tor"
-	}
-	return cat
-}
+// confRules are the rule-sets of the kept configs (shadowrocket.conf, karing.json) in rule order:
+// Early REJECT, Private DIRECT, REJECT, PROXY, then (after the .ir TLD rules) DIRECT. ruleOrder is the same order for the canaries.
+type confRules struct{ Early, Private, Reject, Proxy, Direct []ruleRef }
 
-// buildGeo derives v2ray/sing-box tags and the routing template data.
-func buildGeo(cats []Category, sets map[string]catRules) geo {
-	var g geo
-	rd := &g.route
-	for _, c := range cats {
-		r, ok := sets[c.Name]
+func buildConfRules(cats []Category, sets map[string]catRules) confRules {
+	var r confRules
+	add := func(list *[]ruleRef, c Category) {
+		s, ok := sets[c.Name]
 		if !ok {
-			continue
+			return
 		}
-		tag := geoTag(c.Name)
-		if len(r.domains) > 0 {
-			d := r.domains
-			if tag == "ir" { // the Shadowrocket config adds these TLDs inline instead
-				d = merge.Domains(append(slices.Clone(d), parse.Domain{Kind: parse.Suffix, Name: "ir"}, parse.Domain{Kind: parse.Suffix, Name: "xn--mgba3a4f16a"}))
-			}
-			g.sites = append(g.sites, emit.Tag{Name: tag, Domains: d})
-			if c.Name == "private" {
-				rd.Private = append(rd.Private, "geosite-"+tag)
-				rd.PrivateSite = append(rd.PrivateSite, tag)
-				goto ips
-			}
-			switch c.Action {
-			case "reject":
-				rd.Reject = append(rd.Reject, "geosite-"+tag)
-				rd.RejectSite = append(rd.RejectSite, tag)
-			case "proxy":
-				rd.Proxy = append(rd.Proxy, "geosite-"+tag)
-				rd.ProxySite = append(rd.ProxySite, tag)
-			case "direct":
-				rd.Direct = append(rd.Direct, "geosite-"+tag)
-			}
+		ref := ruleRef{c.TagName(), len(s.domains) > 0, len(s.cidrs) > 0}
+		if !ref.Sites && !ref.IPs {
+			return
 		}
-	ips:
-		if len(r.cidrs) > 0 {
-			g.ips = append(g.ips, emit.Tag{Name: tag, CIDRs: r.cidrs})
-			if c.Name == "private" {
-				rd.Private = append(rd.Private, "geoip-"+tag)
-				rd.PrivateIP = append(rd.PrivateIP, tag)
-				continue
-			}
-			if c.Name == "ir-injected" {
-				rd.Early = append(rd.Early, "geoip-"+tag)
-				rd.EarlyIP = append(rd.EarlyIP, tag)
-			}
-			switch c.Action {
-			case "reject":
-				rd.Reject = append(rd.Reject, "geoip-"+tag)
-				rd.RejectIP = append(rd.RejectIP, tag)
-			case "proxy":
-				rd.Proxy = append(rd.Proxy, "geoip-"+tag)
-			case "direct":
-				rd.Direct = append(rd.Direct, "geoip-"+tag)
-			}
+		if i := slices.IndexFunc(*list, func(x ruleRef) bool { return x.Tag == ref.Tag }); i >= 0 { // ir-domains and ir-cidr are one tag
+			(*list)[i].Sites, (*list)[i].IPs = (*list)[i].Sites || ref.Sites, (*list)[i].IPs || ref.IPs
+			return
+		}
+		*list = append(*list, ref)
+	}
+	for _, c := range cats {
+		switch {
+		case c.Name == "ir-injected": // Iran's block-page range is inside 10.0.0.0/8
+			add(&r.Early, c)
+		case c.Name == "private":
+			add(&r.Private, c)
+		case c.Action == "reject":
+			add(&r.Reject, c)
+		case c.Action == "proxy":
+			add(&r.Proxy, c)
+		case c.Action == "direct":
+			add(&r.Direct, c)
 		}
 	}
-	// The route only declares the rule-sets its rules reference.
-	rd.All = slices.Concat(rd.Private, rd.Reject, rd.Proxy, rd.Direct)
-	byName := func(a, b emit.Tag) int { return strings.Compare(a.Name, b.Name) }
-	slices.SortFunc(g.sites, byName)
-	slices.SortFunc(g.ips, byName)
-	return g
+	return r
 }
 
-func confData[T any](cats []Category, on map[string]T) emit.ConfData {
-	d := emit.ConfData{On: map[string]bool{}}
-	for _, c := range cats {
-		if _, ok := on[c.Name]; !ok {
-			continue
+// shadowrocketRules turns refs into RULE-SET lines pointing at the lists on the release branch.
+func shadowrocketRules(base, action string, refs []ruleRef) []emit.ConfRule {
+	var out []emit.ConfRule
+	for _, r := range refs {
+		if r.Sites {
+			out = append(out, emit.ConfRule{URL: base + "/shadowrocket/domain/" + r.Tag + ".list", Action: action})
 		}
-		switch c.Name {
-		case "sanctioned":
-			d.On["sanctioned"] = true
-		case "private":
-			d.On["private"] = true
-		case "ir-injected": // Iran's block-page range is inside 10.0.0.0/8
-			d.Early = append(d.Early, c.Name)
-		case "ir-domains":
-			d.On["irdomains"] = true
-		case "ir-cidr":
-			d.On["ircidr"] = true
-		default:
-			if c.Action == "reject" {
-				d.Reject = append(d.Reject, c.Name)
-			}
+		if r.IPs {
+			out = append(out, emit.ConfRule{URL: base + "/shadowrocket/ip/" + r.Tag + ".list", Action: action})
 		}
 	}
-	return d
+	return out
+}
+
+// srsURLs lists the sing-box rule-sets of refs on the release branch.
+func srsURLs(base string, refs ...[]ruleRef) []string {
+	var out []string
+	for _, r := range slices.Concat(refs...) {
+		if r.Sites {
+			out = append(out, base+"/sing-box/geosite/geosite-"+r.Tag+".srs")
+		}
+		if r.IPs {
+			out = append(out, base+"/sing-box/geoip/geoip-"+r.Tag+".srs")
+		}
+	}
+	return out
 }
 
 func ruleString(d parse.Domain) string {
-	return [...]string{"DOMAIN-SUFFIX", "DOMAIN", "DOMAIN-KEYWORD"}[d.Kind] + "," + d.Name
+	return [...]string{"DOMAIN-SUFFIX", "DOMAIN", "DOMAIN-KEYWORD", "DOMAIN-REGEX"}[d.Kind] + "," + d.Name
 }

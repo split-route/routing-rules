@@ -217,7 +217,7 @@ func loadLKG(path string) (parse.Result, lkgFile, error) {
 		return parse.Result{}, l, err
 	}
 	var r parse.Result
-	kinds := map[string]parse.Kind{"DOMAIN-SUFFIX": parse.Suffix, "DOMAIN": parse.Exact, "DOMAIN-KEYWORD": parse.Keyword}
+	kinds := map[string]parse.Kind{"DOMAIN-SUFFIX": parse.Suffix, "DOMAIN": parse.Exact, "DOMAIN-KEYWORD": parse.Keyword, "DOMAIN-REGEX": parse.Regex}
 	for _, s := range l.Domains {
 		k, n, _ := strings.Cut(s, ",")
 		if kind, ok := kinds[k]; ok {

@@ -32,15 +32,13 @@ env:
   # a commit to an account by email; this address belongs to no account.
   BOT_NAME: routing-rules-bot
   BOT_EMAIL: routing-rules-bot@users.noreply.github.com
-  # Pinned tools that compile and validate the outputs. Renovate bumps these
+  # Pinned tools that compile and validate the outputs (sing-box compiles and matches the rule-sets, Xray loads the .dat files). Renovate bumps these
   # versions; downloads are verified against the SHA-256 digest GitHub publishes
   # for each release asset.
   # renovate: datasource=github-releases depName=SagerNet/sing-box
   SING_BOX_VERSION: 1.14.4
   # renovate: datasource=github-releases depName=XTLS/Xray-core
   XRAY_VERSION: 26.11.9
-  # renovate: datasource=github-releases depName=MetaCubeX/mihomo
-  MIHOMO_VERSION: 1.19.34
 
 concurrency:
   group: build-${{ github.ref }}
@@ -72,7 +70,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p "$RUNNER_TEMP/prev"
-          gh release download --pattern SHA256SUMS --pattern '*.list' --dir "$RUNNER_TEMP/prev" \
+          gh release download --pattern SHA256SUMS --dir "$RUNNER_TEMP/prev" \
             || echo "No previous release files; this run publishes a new release."
 
       - run: go test ./...
@@ -80,14 +78,14 @@ jobs:
       - name: Build
         run: go run ./cmd/build
 
-      - name: Cache sing-box, Xray and mihomo
+      - name: Cache sing-box and Xray
         id: tools
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/bin
-          key: tools-${{ runner.os }}-sing-box-${{ env.SING_BOX_VERSION }}-xray-${{ env.XRAY_VERSION }}-mihomo-${{ env.MIHOMO_VERSION }}
+          key: tools-${{ runner.os }}-sing-box-${{ env.SING_BOX_VERSION }}-xray-${{ env.XRAY_VERSION }}
 
-      - name: Install sing-box, Xray and mihomo
+      - name: Install sing-box and Xray
         if: steps.tools.outputs.cache-hit != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -95,13 +93,13 @@ jobs:
 
       - run: echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
-      - name: Compile rule-sets
-        run: scripts/compile.sh
+      - name: Compile sing-box rule-sets
+        run: scripts/compile-tree.sh
 
-      - name: Check configs with sing-box, Xray and mihomo
-        run: scripts/check-configs.sh
+      - name: Load the .dat files in Xray
+        run: scripts/check-dat.sh out/tree
 
-      - name: Check known answers in the compiled files
+      - name: Check known answers in the compiled rule-sets
         run: go run ./cmd/verify
 
       - name: Assemble release files
@@ -109,7 +107,7 @@ jobs:
         run: |
           rel="$RUNNER_TEMP/release"
           mkdir -p "$rel"
-          cp dist/* out/geosite.dat out/geoip.dat out/srs/*.srs out/mrs/*.mrs "$rel/"
+          cp dist/shadowrocket.conf dist/karing.json "$rel/"
           echo "release files: $(ls "$rel" | wc -l), $(du -sm "$rel" | cut -f1) MB"
           # Outputs are deterministic, so unchanged sources give identical checksums.
           (cd "$rel" && sha256sum -- * | sort -k2) > "$RUNNER_TEMP/SHA256SUMS"
@@ -138,7 +136,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: scripts/publish.sh "$RUNNER_TEMP/prev"
 
-      # The release set plus every upstream geosite and geoip rule-set, on one force-pushed commit.
+      # Every rule-set in every format, on one force-pushed commit.
       - name: Publish release branch
         if: github.event_name != 'pull_request'
         env:

@@ -34,16 +34,18 @@ func main() {
 	canaryPath := flag.String("canaries", "data/canaries.txt", "known answers checked before publishing")
 	out := flag.String("out", "out", "directory for binary release assets (geosite.dat, geoip.dat); not committed")
 	docs := flag.String("docs", "docs", "docs root (docs/<lang>/) for the generated URL and sources pages and the checker's lists")
+	tree := flag.String("tree", "out/tree", "publish tree: txt/, shadowrocket/, v2ray/, mikrotik/, adguard/ (sing-box/ is compiled into it by scripts/compile.sh)")
+	src := flag.String("src", "build/src", "sing-box source rule-sets for scripts/compile.sh; not published")
 	flag.Parse()
 	log.SetFlags(0)
-	if err := run(*cfgPath, *dist, *cache, *allowPath, *out, *docs, *canaryPath); err != nil {
+	if err := run(*cfgPath, *dist, *cache, *allowPath, *out, *docs, *canaryPath, *tree, *src); err != nil {
 		log.Printf("::error::%v", err)
 		os.Exit(1)
 	}
 }
 
 // run builds every output; nothing is written if a safety check fails.
-func run(cfgPath, dist, cacheDir, allowPath, outDir, docsDir, canaryPath string) error {
+func run(cfgPath, dist, cacheDir, allowPath, outDir, docsDir, canaryPath, treeDir, srcDir string) error {
 	raw, err := os.ReadFile(cfgPath)
 	if err != nil {
 		return err
@@ -66,6 +68,11 @@ func run(cfgPath, dist, cacheDir, allowPath, outDir, docsDir, canaryPath string)
 			return fmt.Errorf("source %s: unknown format %q", s.Name, s.Format)
 		}
 	}
+	for _, c := range cfg.Categories {
+		if len(c.Minus) > 0 && c.Base == "" {
+			return fmt.Errorf("category %s: minus needs a base", c.Name)
+		}
+	}
 	allow, err := readAllowlist(allowPath)
 	if err != nil {
 		return err
@@ -81,6 +88,10 @@ func run(cfgPath, dist, cacheDir, allowPath, outDir, docsDir, canaryPath string)
 		Backoff:  2 * time.Second,
 	}
 	outcomes := fetchAll(f, cfg, cats, cacheDir)
+	up, upStale, err := fetchUpstream(f, cfg, cacheDir)
+	if err != nil {
+		return fmt.Errorf("build refused, nothing written:\n  %w", err)
+	}
 
 	// Per-category merge.
 	type built struct {
@@ -138,6 +149,28 @@ func run(cfgPath, dist, cacheDir, allowPath, outDir, docsDir, canaryPath string)
 		b.cidrs = merge.CIDRs(all)
 	}
 
+	// Our rules join the upstream tag they are named after; upstream tags nobody names pass through.
+	ours := map[string]catRules{}
+	for name, b := range byCat {
+		ours[name] = catRules{b.cat, b.domains, b.cidrs}
+	}
+	world, err := overlay(cfg.Categories, ours, up)
+	if err != nil {
+		return err
+	}
+	for _, c := range cfg.Categories {
+		b := byCat[c.Name]
+		if b == nil {
+			continue
+		}
+		if len(ours[c.Name].domains) > 0 || c.Base != "" {
+			b.domains = world.Sites[c.TagName()]
+		}
+		if len(ours[c.Name].cidrs) > 0 {
+			b.cidrs = world.IPs[c.TagName()]
+		}
+	}
+
 	// REJECT lists never block allowlisted domains. Rules that also match
 	// ir-domains are kept: the configs check REJECT lists first, so they win.
 	var warns []string
@@ -149,6 +182,9 @@ func run(cfgPath, dist, cacheDir, allowPath, outDir, docsDir, canaryPath string)
 		b.domains, rm = merge.RemoveAllowed(b.domains, allow)
 		for _, d := range rm {
 			warns = append(warns, fmt.Sprintf("%s: allowlist blocked %s", b.cat.Name, ruleString(d)))
+		}
+		if len(b.domains) > 0 {
+			world.Sites[b.cat.TagName()] = b.domains
 		}
 	}
 	slices.Sort(warns)
@@ -181,6 +217,10 @@ func run(cfgPath, dist, cacheDir, allowPath, outDir, docsDir, canaryPath string)
 		}
 		return len(b.domains) + len(b.cidrs), len(b.body)
 	})
+	log.Printf("upstream: %d geosite tags, %d geoip tags", len(world.Sites), len(world.IPs))
+	if len(upStale) > 0 {
+		log.Printf("::warning::using last-known-good upstream files: %s", strings.Join(upStale, ", "))
+	}
 	if len(stale) > 0 {
 		log.Printf("::warning::using last-known-good data for: %s", strings.Join(stale, ", "))
 	}
@@ -194,167 +234,63 @@ func run(cfgPath, dist, cacheDir, allowPath, outDir, docsDir, canaryPath string)
 		return fmt.Errorf("build refused, nothing written:\n  %s", strings.Join(fatal, "\n  "))
 	}
 
-	// Render every output into one map, then make dist/ match it exactly
-	// (stale files from disabled categories are removed).
-	if st.BaseURL == "" {
-		return errors.New("settings.base_url must be set")
+	// The kept configs (Shadowrocket, Karing) point at the rule-sets on the release branch;
+	// the configs themselves are release assets.
+	if st.BaseURL == "" || st.ReleaseURL == "" {
+		return errors.New("settings.base_url and settings.release_url must be set")
 	}
-	base := strings.TrimRight(st.BaseURL, "/")
-	files := map[string][]byte{}
-	for _, c := range cfg.Categories {
-		if b := byCat[c.Name]; b != nil {
-			files[c.Name+".list"] = b.body
-		}
-	}
-	g := buildGeo(cfg.Categories, sets)
-	for _, t := range g.sites {
-		b, err := emit.SingBoxDomains(t.Domains)
-		if err != nil {
-			return err
-		}
-		files["geosite-"+t.Name+".json"] = b
-	}
-	for _, t := range g.ips {
-		b, err := emit.SingBoxCIDRs(t.CIDRs)
-		if err != nil {
-			return err
-		}
-		files["geoip-"+t.Name+".json"] = b
-	}
-	xr, err := emit.XrayRouting(g.route)
+	base, releaseURL := strings.TrimRight(st.BaseURL, "/"), strings.TrimRight(st.ReleaseURL, "/")
+	rules := buildConfRules(cfg.Categories, sets)
+	conf, err := emit.Conf(emit.ConfData{Repo: st.RepoURL, BaseURL: base, ReleaseURL: releaseURL, Self: "shadowrocket.conf",
+		Before: slices.Concat(shadowrocketRules(base, "REJECT", rules.Early), shadowrocketRules(base, "DIRECT", rules.Private),
+			shadowrocketRules(base, "REJECT", rules.Reject), shadowrocketRules(base, "PROXY", rules.Proxy)),
+		After: shadowrocketRules(base, "DIRECT", rules.Direct)})
 	if err != nil {
 		return err
 	}
-	files["xray-routing.json"] = xr
-	vn, err := emit.V2rayNRouting(g.route)
-	if err != nil {
-		return err
-	}
-	files["v2rayn-routing.json"] = vn
-	// Files that embed rule-set URLs.
-	cd := confData(cfg.Categories, byCat)
-	cd.Repo, cd.BaseURL, cd.Self = st.RepoURL, base, "shadowrocket.conf"
-	conf, err := emit.Conf(cd)
-	if err != nil {
-		return err
-	}
-	files[cd.Self] = conf
-	files["routing-rules.sgmodule"] = emit.Module(conf)
-	rd := g.route
-	rd.BaseURL = base
-	route, err := emit.SingBoxRoute(rd)
-	if err != nil {
-		return err
-	}
-	files["sing-box-route.json"] = route
 	// Karing has no PROXY group here: unmatched traffic already uses the selected proxy.
-	karing, err := emit.Karing(base, g.route.Reject, slices.Concat(g.route.Private, g.route.Direct))
+	karing, err := emit.Karing(srsURLs(base, rules.Early, rules.Reject), srsURLs(base, rules.Private, rules.Direct))
 	if err != nil {
 		return err
 	}
-	files["karing.json"] = karing
-	files["clash.yaml"] = emit.ClashConfig(base, g.route)
-
-	// DNS blocks for the cores (merge with the matching route/rules file).
-	files["sing-box-dns.json"] = emit.SingBoxDNS()
-	files["xray-dns.json"] = emit.XrayDNS()
-	files["clash-dns.yaml"] = emit.ClashDNS()
-
-	// Networks: WireGuard split tunnel, routers, ipset/nftables.
-	var private []netip.Prefix
-	if p := byCat["private"]; p != nil {
-		private = p.cidrs
-	}
-	if ir := byCat["ir-cidr"]; ir != nil {
-		files["wireguard-allowedips.txt"] = emit.WireGuardAllowedIPs(merge.Complement(append(slices.Clone(ir.cidrs), private...)))
-		// Lite: IPv4 only, excluding Iranian blocks of /20 or larger (~1.7k entries,
-		// ~90% of Iranian IPv4 space still direct), all IPv6 through the tunnel.
-		// ponytail: fixed /20 cut-off; make it configurable if mobile clients need fewer entries.
-		var big []netip.Prefix
-		for _, p := range ir.cidrs {
-			if p.Addr().Is4() && p.Bits() <= 20 {
-				big = append(big, p)
-			}
-		}
-		var lite []netip.Prefix
-		for _, p := range merge.Complement(append(big, private...)) {
-			if p.Addr().Is4() {
-				lite = append(lite, p)
-			}
-		}
-		files["wireguard-allowedips-lite.txt"] = emit.WireGuardAllowedIPs(append(lite, netip.MustParsePrefix("::/0")))
-		files["openvpn-ir-routes.txt"] = emit.OpenVPN(ir.cidrs)
-		files["openvpn-ir-routes-lite.txt"] = emit.OpenVPN(big) // same /20 cut-off as the WireGuard lite file
-		files["mikrotik-ir.rsc"] = emit.MikroTik("IR", ir.cidrs)
-		files["ir-cidr4.txt"] = emit.CIDRLines(ir.cidrs, true)
-		files["ir-cidr6.txt"] = emit.CIDRLines(ir.cidrs, false)
-	}
-	// Browsers: PAC with Iranian domains (including the TLDs) direct.
-	for _, t := range g.sites {
-		if t.Name == "ir" {
-			files["proxy.pac"] = emit.PAC(t.Domains)
-		}
-	}
-	// Surge/Shadowrocket DOMAIN-SET, AdGuard Home / Pi-hole blocklists.
-	var defaultBlock []parse.Domain
-	for _, c := range cfg.Categories {
-		b := byCat[c.Name]
-		if b == nil || len(b.domains) == 0 {
-			continue
-		}
-		files[c.Name+"-domainset.txt"] = emit.DomainSet(b.domains)
-		if c.Action == "reject" || dnsBlocklist[c.Name] {
-			files["adguard-"+c.Name+".txt"] = emit.AdGuard(c.Name, b.domains)
-		}
-		if c.Action == "reject" {
-			defaultBlock = append(defaultBlock, b.domains...)
-		}
-	}
-	defaultBlock = merge.Domains(defaultBlock)
-	files["adguard-default.txt"] = emit.AdGuard("default (malware, phishing, cryptominers, ads)", defaultBlock)
-	files["hosts-default.txt"] = emit.Hosts("default (malware, phishing, cryptominers, ads)", defaultBlock)
-	if err := syncDir(dist, files); err != nil {
+	if err := syncDir(dist, map[string][]byte{"shadowrocket.conf": conf, "karing.json": karing}); err != nil {
 		return err
 	}
 
-	// Binary outputs, published as release assets by CI.
+	// The publish tree: every tag in every format.
+	tree, src, err := treeFiles(world, cfg.Categories)
+	if err != nil {
+		return err
+	}
+	if err := syncTree(treeDir, treeDirs, tree); err != nil {
+		return err
+	}
+	if err := syncTree(srcDir, srcDirs, src); err != nil {
+		return err
+	}
+	log.Printf("tree: %d files in %s, %d sing-box sources in %s", len(tree), treeDir, len(src), srcDir)
+
+	// Known answers for cmd/verify, which tests the compiled rule-sets with sing-box.
 	if err := os.MkdirAll(outDir, 0o755); err != nil {
 		return err
 	}
-	if err := writeIfChanged(filepath.Join(outDir, "geosite.dat"), emit.GeoSiteDat(g.sites)); err != nil {
-		return err
-	}
-	if err := writeIfChanged(filepath.Join(outDir, "geoip.dat"), emit.GeoIPDat(g.ips)); err != nil {
-		return err
-	}
-	// Known answers for cmd/verify, which tests the compiled files with the clients' tools.
-	checks, err := json.MarshalIndent(toolChecks(canaries, g), "", "  ")
+	checks, err := json.MarshalIndent(toolChecks(canaries, cfg.Categories, rules), "", "  ")
 	if err != nil {
 		return err
 	}
 	if err := writeIfChanged(filepath.Join(outDir, "checks.json"), checks); err != nil {
 		return err
 	}
-	// mihomo text rule-sets; CI compiles them to .mrs with the official binary.
-	clash := map[string][]byte{}
-	for _, t := range g.sites {
-		b, skipped := emit.ClashDomainText(t.Domains)
-		if skipped > 0 {
-			log.Printf("::warning::geosite-%s: %d DOMAIN-KEYWORD rules skipped for mihomo (domain behavior has no keyword type)", t.Name, skipped)
+
+	lists := map[string][]byte{} // per category, for the domain checker
+	for _, c := range cfg.Categories {
+		if b := byCat[c.Name]; b != nil {
+			lists[c.Name+".list"] = b.body
 		}
-		if len(b) > 0 {
-			clash["geosite-"+t.Name+".txt"] = b
-		}
-	}
-	for _, t := range g.ips {
-		clash["geoip-"+t.Name+".txt"] = emit.ClashIPText(t.CIDRs)
-	}
-	if err := syncDir(filepath.Join(outDir, "clash"), clash); err != nil {
-		return err
 	}
 	health := map[string]outcome{}
 	for _, o := range outcomes {
 		health[o.src.Name] = o
 	}
-	return writeDocs(docsDir, cfg, g, files, health, sets)
+	return writeDocs(docsDir, cfg, lists, health, sets)
 }

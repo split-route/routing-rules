@@ -17,6 +17,7 @@ type sbRule struct {
 	Domain        []string `json:"domain,omitempty"`
 	DomainSuffix  []string `json:"domain_suffix,omitempty"`
 	DomainKeyword []string `json:"domain_keyword,omitempty"`
+	DomainRegex   []string `json:"domain_regex,omitempty"`
 	IPCIDR        []string `json:"ip_cidr,omitempty"`
 }
 
@@ -39,6 +40,8 @@ func SingBoxDomains(domains []parse.Domain) ([]byte, error) {
 			r.DomainSuffix = append(r.DomainSuffix, d.Name)
 		case parse.Keyword:
 			r.DomainKeyword = append(r.DomainKeyword, d.Name)
+		case parse.Regex:
+			r.DomainRegex = append(r.DomainRegex, d.Name)
 		}
 	}
 	return render(r)
