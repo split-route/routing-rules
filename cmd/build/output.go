@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"text/tabwriter"
 )
 
@@ -29,6 +31,30 @@ func syncDir(dir string, files map[string][]byte) error {
 	}
 	for name, b := range files {
 		if err := writeIfChanged(filepath.Join(dir, name), b); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// syncTree makes the folders dirs of root hold exactly files (slash-separated paths relative to root).
+// Only those folders are touched, so root may hold other things.
+func syncTree(root string, dirs []string, files map[string][]byte) error {
+	for _, d := range dirs {
+		if err := os.RemoveAll(filepath.Join(root, d)); err != nil {
+			return err
+		}
+	}
+	for name, b := range files {
+		top, _, _ := strings.Cut(name, "/")
+		if !slices.Contains(dirs, top) {
+			return fmt.Errorf("%s is outside the folders %v", name, dirs)
+		}
+		p := filepath.Join(root, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			return err
+		}
+		if err := os.WriteFile(p, b, 0o644); err != nil {
 			return err
 		}
 	}

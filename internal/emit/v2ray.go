@@ -13,11 +13,14 @@ type Tag struct {
 	Name    string
 	Domains []parse.Domain
 	CIDRs   []netip.Prefix
+	// Attrs are v2ray @attributes of domains (geosite:google@cn); only the .dat writer uses them.
+	Attrs map[parse.Domain][]string
 }
 
 // v2ray routercommon.Domain.Type
 const (
 	v2Plain      = 0 // substring (keyword)
+	v2Regex      = 1
 	v2RootDomain = 2 // domain and all subdomains
 	v2Full       = 3 // exact domain
 )
@@ -42,12 +45,15 @@ func GeoSiteDat(tags []Tag) []byte {
 	for _, t := range tags {
 		site = pbBytes(site[:0], 1, []byte(strings.ToUpper(t.Name)))
 		for _, d := range t.Domains {
-			typ := map[parse.Kind]uint64{parse.Suffix: v2RootDomain, parse.Exact: v2Full, parse.Keyword: v2Plain}[d.Kind]
+			typ := map[parse.Kind]uint64{parse.Suffix: v2RootDomain, parse.Exact: v2Full, parse.Keyword: v2Plain, parse.Regex: v2Regex}[d.Kind]
 			dom = dom[:0]
 			if typ != 0 { // proto3 omits default values
 				dom = pbVarint(dom, 1, typ)
 			}
 			dom = pbBytes(dom, 2, []byte(d.Name))
+			for _, a := range t.Attrs[d] { // Attribute{1: key, 2: bool_value}
+				dom = pbBytes(dom, 3, pbVarint(pbBytes(nil, 1, []byte(a)), 2, 1))
+			}
 			site = pbBytes(site, 2, dom)
 		}
 		out = pbBytes(out, 1, site)

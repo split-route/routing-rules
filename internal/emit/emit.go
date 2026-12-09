@@ -5,20 +5,22 @@ import (
 	"bufio"
 	"bytes"
 	_ "embed"
-	"encoding/json"
 	"fmt"
 	"net/netip"
+	"slices"
 	"strings"
 	"text/template"
 
 	"github.com/split-route/routing-rules/internal/parse"
 )
 
-var kindPrefix = [...]string{parse.Suffix: "DOMAIN-SUFFIX", parse.Exact: "DOMAIN", parse.Keyword: "DOMAIN-KEYWORD"}
+var kindPrefix = [...]string{parse.Suffix: "DOMAIN-SUFFIX", parse.Exact: "DOMAIN", parse.Keyword: "DOMAIN-KEYWORD", parse.Regex: "DOMAIN-REGEX"}
 
 // List renders a RULE-SET file. Inputs must already be sorted (merge output),
-// so identical inputs give byte-identical output.
+// so identical inputs give byte-identical output. Shadowrocket has no domain
+// regex rule, so regexes are left out.
 func List(name string, domains []parse.Domain, cidrs []netip.Prefix) []byte {
+	domains = slices.DeleteFunc(slices.Clone(domains), func(d parse.Domain) bool { return d.Kind == parse.Regex })
 	var b bytes.Buffer
 	fmt.Fprintf(&b, "# NAME: %s\n# TOTAL: %d\n", name, len(domains)+len(cidrs))
 	for _, d := range domains {
@@ -52,63 +54,21 @@ var confTmpl string
 
 var tmpl = template.Must(template.New("conf").Parse(confTmpl))
 
+// ConfRule is one RULE-SET line.
+type ConfRule struct{ URL, Action string }
+
 // ConfData feeds the config template.
 type ConfData struct {
-	Repo    string
-	BaseURL string          // base URL the RULE-SET URLs use
-	Self    string          // this config's own file name, for update-url
-	Early   []string        // REJECT rule-sets that must precede the private DIRECT rule
-	Reject  []string        // REJECT rule-set names, in order
-	On      map[string]bool // sanctioned, irdomains, ircidr
+	Repo       string
+	BaseURL    string     // where the rule lists are published (comment only)
+	ReleaseURL string     // where the config itself is published, for update-url
+	Self       string     // this config's own file name, for update-url
+	Before     []ConfRule // rule-sets before the .ir TLD rules: early REJECT, private, REJECT, PROXY
+	After      []ConfRule // rule-sets after them: DIRECT
 }
 
 func Conf(d ConfData) ([]byte, error) {
 	var b bytes.Buffer
 	err := tmpl.Execute(&b, d)
 	return b.Bytes(), err
-}
-
-//go:embed templates/sing-box-route.json.tmpl
-var sbRouteTmpl string
-
-//go:embed templates/xray-routing.json.tmpl
-var xrayTmpl string
-
-var (
-	sbRoute  = template.Must(template.New("sb").Parse(sbRouteTmpl))
-	xrayRule = template.Must(template.New("xray").Parse(xrayTmpl))
-)
-
-// RouteData feeds the sing-box and xray example routing templates.
-// sing-box fields hold rule-set tags ("geosite-ads"); xray fields hold bare
-// tag names ("ads") used as geosite:/geoip: references.
-type RouteData struct {
-	BaseURL               string
-	Reject, Proxy, Direct []string
-	All                   []string
-	RejectSite, RejectIP  []string
-	ProxySite             []string
-	// Early holds IP rule-sets rejected before the private-IP DIRECT rule
-	// (Iran's DNS block-page range is inside 10.0.0.0/8). EarlyIP is the same
-	// as bare geo tag names for v2ray/Xray.
-	Early, EarlyIP []string
-	// Private holds the rule-sets for local names and ranges, sent DIRECT right
-	// after Early and before everything else; PrivateSite/PrivateIP are the bare
-	// geo tag names for v2ray/Xray.
-	Private, PrivateSite, PrivateIP []string
-}
-
-func SingBoxRoute(d RouteData) ([]byte, error) { return execJSON(sbRoute, d) }
-func XrayRouting(d RouteData) ([]byte, error)  { return execJSON(xrayRule, d) }
-
-// execJSON renders a template and verifies the result is valid JSON.
-func execJSON(t *template.Template, d RouteData) ([]byte, error) {
-	var b bytes.Buffer
-	if err := t.Execute(&b, d); err != nil {
-		return nil, err
-	}
-	if !json.Valid(b.Bytes()) {
-		return nil, fmt.Errorf("%s: rendered invalid JSON", t.Name())
-	}
-	return b.Bytes(), nil
 }

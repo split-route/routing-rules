@@ -1,47 +1,48 @@
 # Routing Rules
 
-Routing rules and ready-made configs for proxy and VPN clients, rebuilt daily by GitHub Actions from public
-upstream lists. Currently built for **Iran**; the pipeline is country-agnostic.
+Rule-sets for proxy and VPN clients, rebuilt daily by GitHub Actions from [v2fly](https://github.com/v2fly/domain-list-community)
+domain lists, [DB-IP](https://db-ip.com) country IP ranges and this project's own sources. Currently built for
+**Iran**; the pipeline is country-agnostic.
 Inspired by [Chocolate4U/Iran-v2ray-rules](https://github.com/Chocolate4U/Iran-v2ray-rules) and
 [Chocolate4U/Iran-sing-box-rules](https://github.com/Chocolate4U/Iran-sing-box-rules).
 
-- **Block** ads and trackers (including Iranian ad networks and trackers), malware, phishing, cryptominers,
-  and Iran's DNS block-page addresses.
-- **Proxy** sites that refuse Iranian IPs.
-- **Direct** for Iranian domains and IP ranges; everything else goes through the tunnel.
+- **Every tag, every format**: all v2fly domain tags (with `@attributes`) and all countries, plus this project's own
+  tags. Where a tag has the same name upstream, the project's sources are merged into it: `ir` is v2fly's and
+  DB-IP's Iranian data plus ours, `category-ads-all` is v2fly's ad list plus ours.
+- **Ready-made configs** for Shadowrocket and Karing: block ads, trackers (including Iranian ad networks), malware,
+  phishing, cryptominers and Iran's DNS block-page addresses; proxy sites that refuse Iranian IPs; direct for Iranian
+  domains and IP ranges; everything else through the tunnel.
 
-**Outputs**, published as GitHub release assets:
+**Outputs.** Rule-sets are on the `release` branch, one folder per format (`<tag>` is a v2fly tag, a country code or
+one of ours):
 
-| For | Files |
-|-----|-------|
-| sing-box | `.srs` and JSON rule-sets, route and DNS blocks |
-| Clash / mihomo | `.mrs` rule-sets, rules and DNS blocks |
-| v2ray / Xray | `geosite.dat`, `geoip.dat`, routing and DNS blocks |
-| Shadowrocket, Surge, Loon | Full config, `RULE-SET` lists, `DOMAIN-SET` lists |
-| Karing, v2rayN / v2rayNG | Ready-made rule files |
-| WireGuard, OpenVPN, routers | Split-tunnel `AllowedIPs` and routes, MikroTik script, CIDR lists |
-| macOS, Linux | [`splitroute`](https://github.com/split-route/splitroute): keeps Iranian IPs outside any VPN with system routes |
-| Browsers | PAC file |
-| AdGuard Home, Pi-hole | DNS blocklists |
+| Folder | Files |
+|--------|-------|
+| `sing-box/` | `geosite/geosite-<tag>.srs`, `geoip/geoip-<tag>.srs` |
+| `shadowrocket/` | `domain/<tag>.list`, `ip/<tag>.list` |
+| `txt/` | `domain/<tag>.txt` (v2fly syntax), `ip/<tag>.txt` |
+| `v2ray/` | `geosite.dat`, `geoip.dat` |
+| `mikrotik/` | `<tag>.rsc` address lists |
+| `adguard/` | `default.txt`, `<tag>.txt` DNS blocklists |
+
+The configs (`shadowrocket.conf`, `karing.json`) are assets of the latest GitHub release.
+[`splitroute`](https://github.com/split-route/splitroute) for macOS and Linux keeps Iranian IPs outside any VPN.
 
 ## Documentation
 
-Setup guides for each client, every file URL, and the full source list:
-**https://split-route.github.io/routing-rules/**
+Setup guides, every file URL and the full source list: **https://split-route.github.io/routing-rules/**
 
 ## How it works
 
-`cmd/build` reads [`sources.yaml`](sources.yaml), then fetches, parses, normalizes and merges every source.
-It runs safety checks before writing anything: no empty lists, the allowlist, and known answers
-(`data/canaries.txt`). A source that fails falls back to its last good copy. Outputs are never committed to `main`. CI
-validates them with sing-box, Xray and mihomo, then publishes them as a new GitHub release, but only
-when something changed since the last one. `releases/latest/download/<file>` always serves the newest copy.
+`cmd/build` reads [`sources.yaml`](sources.yaml). It downloads `dlc.dat` (checked against its published sha256) and the
+monthly DB-IP file, falling back to the last good copy if either fails, then fetches, parses and normalizes our own
+sources and merges them into the upstream tags. It runs safety checks before writing anything: count floors on the
+upstream data, no empty lists, the allowlist, and known answers (`data/canaries.txt`). Outputs are byte-deterministic
+and never committed to `main`.
 
-The `release` branch holds the whole release set, one folder per client (`shadowrocket/`, `sing-box/`, `mihomo/`, `xray/`, …; layout in `scripts/publish-branch.sh`), plus every upstream geosite category and geoip country as
-`.srs` in `sing-box/geosite/` and `sing-box/geoip/` (from [SagerNet/sing-geosite](https://github.com/SagerNet/sing-geosite) and
-[sing-geoip](https://github.com/SagerNet/sing-geoip)). It is one commit, force-pushed on each change (no history), with no
-size or file-count limit like a release has. `v2ray/` holds the full upstream `geosite.dat` ([v2fly/domain-list-community](https://github.com/v2fly/domain-list-community)) and `geoip.dat` ([v2fly/geoip](https://github.com/v2fly/geoip)), checked against their published sha256 (`xray/geosite.dat` and `xray/geoip.dat` are ours): <https://raw.githubusercontent.com/split-route/routing-rules/release/SHA256SUMS>.
-The macOS app downloads its lists from there.
+CI compiles the sing-box rule-sets with the `sing-box` CLI, loads the `.dat` files in Xray, checks the known answers
+against the compiled rule-sets, and force-pushes the whole tree as one commit to the `release` branch, only when its
+`SHA256SUMS` changed (`scripts/publish-branch.sh`). The configs become a new GitHub release only when they change.
 
 ```sh
 go test ./...
@@ -57,14 +58,15 @@ be blocked), [`ir-ads.txt`](data/ir-ads.txt) (Iranian ad networks to always bloc
 
 ## Verifying files
 
-Every release includes `SHA256SUMS`, and each file carries a signed build provenance attestation from
-this repository's GitHub Actions workflow:
+Every file on the `release` branch is listed in
+[`SHA256SUMS`](https://raw.githubusercontent.com/split-route/routing-rules/release/SHA256SUMS). Each release file carries
+a signed build provenance attestation from this repository's GitHub Actions workflow:
 
 ```sh
-gh attestation verify ads.list --repo split-route/routing-rules
+gh attestation verify shadowrocket.conf --repo split-route/routing-rules
 ```
 
-Tool versions used for validation (sing-box, Xray, mihomo), GitHub Actions, Go modules and the docs
+Tool versions used for validation (sing-box, Xray), GitHub Actions, Go modules and the docs
 dependencies are kept up to date by [Renovate](renovate.json).
 
 ## License
@@ -74,6 +76,8 @@ The code is licensed under [GPL-3.0](LICENSE).
 The generated lists are derived from third-party data and keep their upstream licenses. Some of those are
 GPL-3.0 (hagezi, AdGuard) and AGPL-3.0 (PersianBlocker). Attribution:
 
-- IP geolocation data: [IP Geolocation by DB-IP](https://db-ip.com) (CC BY 4.0).
-- Country IP blocks: [ipverse](https://github.com/ipverse/country-ip-blocks) (CC0), [ipdeny.com](https://www.ipdeny.com), [RIPEstat](https://stat.ripe.net).
-- Domain lists: [bootmortis/iran-hosted-domains](https://github.com/bootmortis/iran-hosted-domains), [v2fly/domain-list-community](https://github.com/v2fly/domain-list-community), and the other sources listed on the [sources page](https://split-route.github.io/routing-rules/sources/).
+- Country IP ranges: [IP Geolocation by DB-IP](https://db-ip.com) (CC BY 4.0).
+- Domain lists: [v2fly/domain-list-community](https://github.com/v2fly/domain-list-community) (MIT),
+  [bootmortis/iran-hosted-domains](https://github.com/bootmortis/iran-hosted-domains), and the other sources listed on the
+  [sources page](https://split-route.github.io/routing-rules/sources/).
+- Iranian IP ranges also from [RIPEstat](https://stat.ripe.net).

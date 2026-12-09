@@ -4,11 +4,11 @@ import (
 	"bytes"
 	"encoding/json"
 	"net/netip"
+	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/split-route/routing-rules/internal/parse"
-	"gopkg.in/yaml.v3"
 )
 
 func TestGeoSiteDat(t *testing.T) {
@@ -58,30 +58,8 @@ func TestSingBox(t *testing.T) {
 	}
 }
 
-func TestRouteTemplates(t *testing.T) {
-	d := RouteData{BaseURL: "https://x/release",
-		Reject: []string{"geosite-ads", "geoip-malware"}, Proxy: []string{"geosite-sanctioned"}, Direct: []string{"geosite-ir", "geoip-ir"},
-		All:        []string{"geosite-ads", "geoip-malware", "geosite-sanctioned", "geosite-ir", "geoip-ir"},
-		RejectSite: []string{"ads"}, RejectIP: []string{"malware"}, ProxySite: []string{"sanctioned"}}
-	for name, fn := range map[string]func(RouteData) ([]byte, error){"sing-box": SingBoxRoute, "xray": XrayRouting} {
-		b, err := fn(d)
-		if err != nil {
-			t.Fatalf("%s: %v", name, err)
-		}
-		if !strings.Contains(string(b), "ads") || !strings.Contains(string(b), "sanctioned") {
-			t.Fatalf("%s: missing tags:\n%s", name, b)
-		}
-	}
-	d.Proxy, d.ProxySite, d.RejectIP = nil, nil, nil // optional sections must still render valid JSON
-	for _, fn := range []func(RouteData) ([]byte, error){SingBoxRoute, XrayRouting} {
-		if _, err := fn(d); err != nil {
-			t.Fatal(err)
-		}
-	}
-}
-
 func TestKaring(t *testing.T) {
-	b, err := Karing("https://x/release", []string{"geosite-ads", "geoip-malware"}, []string{"geosite-ir", "geoip-ir", "geoip-private"})
+	b, err := Karing([]string{"https://x/geosite-ads.srs", "https://x/geoip-malware.srs"}, []string{"https://x/geosite-ir.srs", "https://x/geoip-ir.srs", "https://x/geoip-private.srs"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -98,65 +76,27 @@ func TestKaring(t *testing.T) {
 	}
 	r := doc.Rules
 	if len(r) != 2 || r[0].Outbound != "block" || r[1].Outbound != "direct" || !r[0].Switch || !r[0].Or ||
-		r[0].RuleSet[0] != "https://x/release/geosite-ads.srs" || r[1].RuleSet[2] != "https://x/release/geoip-private.srs" {
+		r[0].RuleSet[0] != "https://x/geosite-ads.srs" || r[1].RuleSet[2] != "https://x/geoip-private.srs" {
 		t.Fatalf("unexpected karing rules:\n%s", b)
 	}
 }
 
-func TestClash(t *testing.T) {
-	txt, skipped := ClashDomainText([]parse.Domain{{Kind: parse.Suffix, Name: "ir"}, {Kind: parse.Exact, Name: "a.io"}, {Kind: parse.Keyword, Name: "ad"}})
-	if string(txt) != "+.ir\na.io\n" || skipped != 1 {
-		t.Fatalf("domain text %q skipped %d", txt, skipped)
-	}
-	if got := string(ClashIPText([]netip.Prefix{netip.MustParsePrefix("2.144.0.0/14")})); got != "2.144.0.0/14\n" {
-		t.Fatalf("ip text %q", got)
-	}
-	conf := string(ClashConfig("https://x/release", RouteData{
-		Private: []string{"geosite-private", "geoip-private"},
-		Reject:  []string{"geosite-ads", "geoip-malware"}, Proxy: []string{"geosite-sanctioned"}, Direct: []string{"geosite-ir", "geoip-ir"},
-		All: []string{"geosite-ads", "geoip-malware", "geosite-sanctioned", "geosite-ir", "geoip-ir", "geoip-private"}}))
-	var doc struct {
-		Providers map[string]struct {
-			Type, Behavior, Format, URL string
-		} `yaml:"rule-providers"`
-		Rules []string `yaml:"rules"`
-	}
-	if err := yaml.Unmarshal([]byte(conf), &doc); err != nil {
-		t.Fatalf("invalid YAML: %v\n%s", err, conf)
-	}
-	want := []string{"RULE-SET,geosite-private,DIRECT", "RULE-SET,geoip-private,DIRECT,no-resolve", "RULE-SET,geosite-ads,REJECT", "RULE-SET,geoip-malware,REJECT,no-resolve",
-		"RULE-SET,geosite-sanctioned,PROXY", "RULE-SET,geosite-ir,DIRECT", "RULE-SET,geoip-ir,DIRECT", "MATCH,PROXY"}
-	if strings.Join(doc.Rules, "|") != strings.Join(want, "|") {
-		t.Fatalf("rules\n got %v\nwant %v", doc.Rules, want)
-	}
-	if p := doc.Providers["geoip-ir"]; p.Behavior != "ipcidr" || p.Format != "mrs" || p.URL != "https://x/release/geoip-ir.mrs" {
-		t.Fatalf("provider %+v", p)
-	}
-	if doc.Providers["geosite-ir"].Behavior != "domain" {
-		t.Fatal("geosite-ir must use domain behavior")
-	}
-}
-
-func TestV2rayNRouting(t *testing.T) {
-	b, err := V2rayNRouting(RouteData{RejectSite: []string{"ads"}, RejectIP: []string{"malware"}, ProxySite: []string{"sanctioned"}})
+// A regex must survive the writers: the .dat encoder once mapped every unknown
+// kind to type 0 and turned regexes into keywords.
+func TestRegexKind(t *testing.T) {
+	in := []parse.Domain{{Kind: parse.Suffix, Name: "a.com"}, {Kind: parse.Keyword, Name: "kw"}, {Kind: parse.Regex, Name: `^ads[0-9]+\.example\.com$`}}
+	got, err := parse.GeoSiteDat(GeoSiteDat([]Tag{{Name: "x", Domains: in}}))
 	if err != nil {
 		t.Fatal(err)
 	}
-	var rules []struct {
-		OutboundTag string   `json:"outboundTag"`
-		Domain      []string `json:"domain"`
-		IP          []string `json:"ip"`
-		Port        string   `json:"port"`
+	if !reflect.DeepEqual(got["x"], in) {
+		t.Errorf("dat round trip: got %v, want %v", got["x"], in)
 	}
-	if err := json.Unmarshal(b, &rules); err != nil {
+	sb, err := SingBoxDomains(in)
+	if err != nil {
 		t.Fatal(err)
 	}
-	var got []string
-	for _, r := range rules {
-		got = append(got, r.OutboundTag+":"+strings.Join(append(append(r.Domain, r.IP...), r.Port), ","))
-	}
-	want := "direct:geoip:private,|block:geosite:ads,|block:geoip:malware,|proxy:geosite:sanctioned,|direct:geosite:ir,|direct:geoip:ir,|proxy:0-65535"
-	if strings.Join(got, "|") != want {
-		t.Fatalf("got  %s\nwant %s", strings.Join(got, "|"), want)
+	if want := `"domain_regex":["^ads[0-9]+\\.example\\.com$"]`; !strings.Contains(string(sb), want) {
+		t.Errorf("sing-box output lacks %s: %s", want, sb)
 	}
 }

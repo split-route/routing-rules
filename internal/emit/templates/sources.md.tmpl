@@ -22,4 +22,11 @@ adds little and could be dropped.
 | [{{.Name}}]({{.URL}}) | {{.Category}} | {{.Format}} | {{.Health}} | {{.Fetched}} | {{.Changed}} | {{.Rules}} | {{.Unique}} | {{.License}} |
 {{- end}}
 
-IP geolocation data for `ir-cidr` includes [IP Geolocation by DB-IP](https://db-ip.com) (CC BY 4.0).
+## Base data
+
+Every tag starts from upstream data; the sources above are merged into it.
+
+| Data | Source | License |
+|------|--------|---------|
+| Domain tags (`geosite`) | [v2fly/domain-list-community](https://github.com/v2fly/domain-list-community) (`dlc.dat`, checked against its published sha256) | MIT |
+| Country IP ranges (`geoip`) | [IP Geolocation by DB-IP](https://db-ip.com) (DB-IP Lite country, monthly) | CC BY 4.0, attribution required |

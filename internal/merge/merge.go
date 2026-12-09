@@ -4,6 +4,7 @@ package merge
 import (
 	"cmp"
 	"net/netip"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -40,7 +41,7 @@ func Domains(in []parse.Domain) []parse.Domain {
 			continue
 		}
 		seen[d] = true
-		if d.Kind != parse.Keyword {
+		if d.Kind.Literal() {
 			covered := false
 			name := d.Name
 			if d.Kind == parse.Suffix { // a suffix is only covered by a strict parent
@@ -73,6 +74,9 @@ func Matches(d parse.Domain, name string) bool {
 		return name == d.Name
 	case parse.Suffix:
 		return name == d.Name || strings.HasSuffix(name, "."+d.Name)
+	case parse.Regex:
+		ok, _ := regexp.MatchString(d.Name, name) // an invalid pattern matches nothing
+		return ok
 	default:
 		return strings.Contains(name, d.Name)
 	}
@@ -90,7 +94,7 @@ func RemoveAllowed(in []parse.Domain, allow []string) (kept, removed []parse.Dom
 	}
 	for _, d := range in {
 		drop := false
-		if d.Kind == parse.Keyword {
+		if !d.Kind.Literal() {
 			for _, a := range allow {
 				if Matches(d, a) {
 					drop = true

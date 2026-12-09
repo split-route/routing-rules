@@ -21,4 +21,11 @@ icon: material/scale-balance
 | [{{.Name}}]({{.URL}}) | {{.Category}} | {{.Format}} | {{.Health}} | {{.Fetched}} | {{.Changed}} | {{.Rules}} | {{.Unique}} | {{.License}} |
 {{- end}}
 
-داده‌های مکان‌یابی IP برای `ir-cidr` شامل [IP Geolocation by DB-IP](https://db-ip.com) (مجوز CC BY 4.0) است.
+## داده‌های پایه
+
+هر برچسب از داده‌های منبع شروع می‌شود و منابع بالا به آن اضافه می‌شوند.
+
+| داده | منبع | مجوز |
+|------|------|------|
+| برچسب‌های دامنه (`geosite`) | [v2fly/domain-list-community](https://github.com/v2fly/domain-list-community) (فایل `dlc.dat` که با sha256 منتشرشده‌اش چک می‌شود) | MIT |
+| بازه‌های IP کشورها (`geoip`) | [IP Geolocation by DB-IP](https://db-ip.com) (DB-IP Lite country، ماهانه) | CC BY 4.0، ذکر منبع الزامی است |

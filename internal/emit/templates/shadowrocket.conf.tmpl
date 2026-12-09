@@ -12,28 +12,16 @@ dns-direct-system = false
 dns-direct-fallback-proxy = true
 private-ip-answer = false
 ipv6 = true
-update-url = {{.BaseURL}}/{{.Self}}
+update-url = {{.ReleaseURL}}/{{.Self}}
 
 [Rule]
-{{- range .Early}}
-RULE-SET,{{$.BaseURL}}/{{.}}.list,REJECT
-{{- end}}
-{{- if .On.private}}
-RULE-SET,{{.BaseURL}}/private.list,DIRECT
-{{- end}}
-{{- range .Reject}}
-RULE-SET,{{$.BaseURL}}/{{.}}.list,REJECT
-{{- end}}
-{{- if .On.sanctioned}}
-RULE-SET,{{.BaseURL}}/sanctioned.list,PROXY
+{{- range .Before}}
+RULE-SET,{{.URL}},{{.Action}}
 {{- end}}
 DOMAIN-SUFFIX,ir,DIRECT
 DOMAIN-SUFFIX,xn--mgba3a4f16a,DIRECT
-{{- if .On.irdomains}}
-RULE-SET,{{.BaseURL}}/ir-domains.list,DIRECT
-{{- end}}
-{{- if .On.ircidr}}
-RULE-SET,{{.BaseURL}}/ir-cidr.list,DIRECT
+{{- range .After}}
+RULE-SET,{{.URL}},{{.Action}}
 {{- end}}
 GEOIP,IR,DIRECT
 FINAL,PROXY

@@ -32,6 +32,6 @@ body:
     id: client
     attributes:
       label: Client
-      options: [Shadowrocket, Surge or Loon, Karing, v2rayN or v2rayNG, sing-box app, Clash or mihomo app, Xray, AdGuard Home or Pi-hole, Other]
+      options: [Shadowrocket, Karing, sing-box app, v2rayN or v2rayNG, Xray, AdGuard Home or Pi-hole, Other]
     validations:
       required: true

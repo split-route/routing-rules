@@ -12,22 +12,15 @@ type karingRule struct {
 	RuleSet  []string `json:"rule_set"`
 }
 
-// Karing renders custom diversion rules that reference our sing-box .srs
-// rule-sets under base. Block comes first, then Direct; anything
+// Karing renders custom diversion rules that reference sing-box .srs
+// rule-sets by URL. Block comes first, then Direct; anything
 // unmatched follows Karing's own default (the selected proxy).
-func Karing(base string, reject, direct []string) ([]byte, error) {
-	urls := func(tags []string) []string {
-		out := make([]string, 0, len(tags))
-		for _, t := range tags {
-			out = append(out, base+"/"+t+".srs")
-		}
-		return out
-	}
+func Karing(reject, direct []string) ([]byte, error) {
 	doc := struct {
 		Rules []karingRule `json:"rules"`
 	}{[]karingRule{
-		{Outbound: "block", Name: "🚫 Block", Switch: true, Or: true, RuleSet: urls(reject)},
-		{Outbound: "direct", Name: "✅ Direct", Switch: true, Or: true, RuleSet: urls(direct)},
+		{Outbound: "block", Name: "🚫 Block", Switch: true, Or: true, RuleSet: reject},
+		{Outbound: "direct", Name: "✅ Direct", Switch: true, Or: true, RuleSet: direct},
 	}}
 	b, err := json.MarshalIndent(doc, "", "  ")
 	return append(b, '\n'), err

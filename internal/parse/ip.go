@@ -166,35 +166,55 @@ func JSON(data []byte, opt Options) (Result, error) {
 // DBIP parses a DB-IP Lite country CSV ("start,end,country", optionally
 // gzipped) and returns the ranges for opt.Country as CIDRs.
 func DBIP(data []byte, opt Options) (Result, error) {
+	var r Result
+	err := dbipRows(data, func(cc string, p []netip.Prefix) {
+		if strings.EqualFold(cc, opt.Country) {
+			r.CIDRs = append(r.CIDRs, p...)
+		}
+	})
+	return r, err
+}
+
+// DBIPCountries parses the same CSV into the CIDRs of every country, keyed by
+// lowercase ISO code.
+func DBIPCountries(data []byte) (map[string][]netip.Prefix, error) {
+	out := map[string][]netip.Prefix{}
+	err := dbipRows(data, func(cc string, p []netip.Prefix) {
+		cc = strings.ToLower(cc)
+		out[cc] = append(out[cc], p...)
+	})
+	return out, err
+}
+
+// dbipRows calls fn with the country and CIDR cover of each CSV range.
+func dbipRows(data []byte, fn func(country string, cidrs []netip.Prefix)) error {
 	if len(data) > 2 && data[0] == 0x1f && data[1] == 0x8b {
 		zr, err := gzip.NewReader(bytes.NewReader(data))
 		if err != nil {
-			return Result{}, err
+			return err
 		}
 		if data, err = io.ReadAll(io.LimitReader(zr, 1<<30)); err != nil {
-			return Result{}, err
+			return err
 		}
 	}
-	var r Result
 	cr := csv.NewReader(bytes.NewReader(data))
 	cr.FieldsPerRecord = -1
 	cr.ReuseRecord = true
 	for {
 		rec, err := cr.Read()
 		if err == io.EOF {
-			break
+			return nil
 		}
 		if err != nil {
-			return Result{}, err
+			return err
 		}
-		if len(rec) < 3 || !strings.EqualFold(rec[2], opt.Country) {
+		if len(rec) < 3 {
 			continue
 		}
 		a, err1 := netip.ParseAddr(rec[0])
 		b, err2 := netip.ParseAddr(rec[1])
 		if err1 == nil && err2 == nil {
-			r.CIDRs = append(r.CIDRs, RangeToPrefixes(a, b)...)
+			fn(rec[2], RangeToPrefixes(a, b))
 		}
 	}
-	return r, nil
 }

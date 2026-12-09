@@ -15,8 +15,8 @@ Then, on the **Home** tab, add your server and set **Global Routing** to **Confi
 
 !!! note
     The button works only on the device where Shadowrocket is installed. It replaces the config in use; to keep
-    your own config, use the [module](#keep-your-own-config-module) instead. If nothing happens, follow the
-    manual steps below.
+    your own config, add only the `RULE-SET` lines you want to it ([below](#add-a-list)). If nothing happens,
+    follow the manual steps below.
 
 ## Import manually
 
@@ -42,69 +42,50 @@ don't need to re-import. To refresh now, long-press the config in the **Config**
 
 ![Long-press the config and tap Update](../assets/img/shadowrocket-update.webp){ width="300" loading=lazy }
 
-## Keep your own config (module)
-
-If you already have a config you like (your own servers, rules or settings), add these rules as a
-**module** instead of importing the config above. The module holds the same rules without the final
-catch-all, so your config keeps its servers and `FINAL`.
-
-[:material-puzzle-outline: Install module in Shadowrocket](shadowrocket://install?module=https://github.com/split-route/routing-rules/releases/latest/download/routing-rules.sgmodule){ .md-button }
-
-Or add it manually:
-
-1. Copy the module URL:
-
-    ```
-    https://github.com/split-route/routing-rules/releases/latest/download/routing-rules.sgmodule
-    ```
-
-2. Shadowrocket → **Config** tab → **Modules** → **+** → paste the URL → **Download**.
-3. Make sure the module is switched on.
-
-The rules use the policy `PROXY` (Shadowrocket's built-in proxy policy) for sites that block Iranian IPs.
-Modules update on their own like the config; to refresh now, update the module from the **Modules**
-screen.
-
 ## Rule order
+
+The rule lists are on the `release` branch: `shadowrocket/domain/<tag>.list` and `shadowrocket/ip/<tag>.list`.
 
 | # | Rule | Action |
 |---|------|--------|
-| 1 | `ir-injected.list` (Iran's DNS block-page addresses) | REJECT |
-| 2 | `private.list` (local names such as `.lan`, `.local`, `localhost`, router pages; private IP ranges) | DIRECT |
-| 3 | `malware.list`, `phishing.list`, `cryptominers.list`, `ads.list` | REJECT |
-| 4 | `sanctioned.list` | PROXY |
-| 5 | `DOMAIN-SUFFIX,ir`, `ir-domains.list` | DIRECT |
-| 6 | `ir-cidr.list` | DIRECT |
+| 1 | `ir-injected` (IP list: Iran's DNS block-page addresses) | REJECT |
+| 2 | `private` (local names such as `.lan`, `.local`, `localhost`, router pages; private IP ranges) | DIRECT |
+| 3 | `malware`, `phishing` (domains and IPs), `cryptominers`, `category-ads-all` (domains) | REJECT |
+| 4 | `sanctioned` | PROXY |
+| 5 | `DOMAIN-SUFFIX,ir`, `ir` (domains) | DIRECT |
+| 6 | `ir` (IP ranges) | DIRECT |
 | 7 | `GEOIP,IR` | DIRECT |
 | 8 | `FINAL` | PROXY |
 
-## Add an optional list
+Shadowrocket has no regular-expression rule, so regex entries are left out of these lists.
 
-Edit the config (**Config** → long-press the config → **Edit Config** → **Rule**) and add a line above `FINAL`. For
-example:
+## Add a list {#add-a-list}
+
+Edit the config (**Config** → long-press the config → **Edit Config** → **Rule**) and add a line above `FINAL`.
+Any tag works, including every v2fly domain list and every country. For example:
 
 ```
-RULE-SET,https://github.com/split-route/routing-rules/releases/latest/download/nsfw.list,REJECT
-RULE-SET,https://github.com/split-route/routing-rules/releases/latest/download/telegram.list,PROXY
+RULE-SET,https://raw.githubusercontent.com/split-route/routing-rules/release/shadowrocket/domain/nsfw.list,REJECT
+RULE-SET,https://raw.githubusercontent.com/split-route/routing-rules/release/shadowrocket/ip/telegram.list,PROXY
+RULE-SET,https://raw.githubusercontent.com/split-route/routing-rules/release/shadowrocket/domain/netflix.list,PROXY
 ```
 
 !!! warning
     A local edit is lost when the config updates from `update-url`. To keep your changes, make your own
     config and only reference these lists with `RULE-SET` lines.
 
-All list URLs: [File URLs](urls.md#shadowrocket-rule-lists).
+All list URLs: [File URLs](urls.md#rule-sets).
 
 ## Lighter lists
 
-iOS limits how much memory a VPN app may use, and `ads.list` is large. Two lighter options:
+iOS limits how much memory a VPN app may use, and `category-ads-all` is large (about 170k rules). Use
+`ads-lite` (about 5k rules from small curated sources: Iranian ad networks and trackers, Peter Lowe's list,
+v2fly) in its place: in the config, replace the `category-ads-all.list` line with
 
-- **DOMAIN-SET**: the same domains in a format Shadowrocket and Surge load more efficiently. Replace a
-  domain list's `RULE-SET` line with a `DOMAIN-SET` line, e.g.
-  `DOMAIN-SET,https://github.com/split-route/routing-rules/releases/latest/download/ads-domainset.txt,REJECT`. DOMAIN-SET files hold only domains, so keep the `RULE-SET`
-  lines for lists that also contain IP ranges (`malware`, `phishing`).
-- **ads-lite**: about 5k rules from small curated sources (Iranian ad networks and trackers, Peter Lowe's
-  list, v2fly) instead of about 176k. Use `ads-lite.list` (or `ads-lite-domainset.txt`) in place of `ads.list`.
+```
+RULE-SET,https://raw.githubusercontent.com/split-route/routing-rules/release/shadowrocket/domain/ads-lite.list,REJECT
+```
 
 !!! note
-    The default config keeps `RULE-SET` with the full `ads.list`. These options haven't been tested on every
-    device; switch if the app reports memory problems or reconnects often.
+    The default config uses the full list. This option hasn't been tested on every device; switch if the app
+    reports memory problems or reconnects often.

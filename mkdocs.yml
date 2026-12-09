@@ -82,17 +82,13 @@ nav:
   - Home: index.md
   - Cores:
       - sing-box: sing-box.md
-      - Clash / mihomo: clash.md
       - v2ray / Xray: v2ray.md
   - Apps:
       - Shadowrocket: shadowrocket.md
-      - Surge & Loon: surge-loon.md
       - Karing: karing.md
-      - v2rayN / v2rayNG: v2rayn.md
   - More:
-      - WireGuard, OpenVPN & routers: networks.md
+      - Text lists & MikroTik: formats.md
       - macOS & Linux (splitroute): splitroute.md
-      - Browsers (PAC): pac.md
       - AdGuard Home & Pi-hole: dns-filters.md
   - Check a domain: check.md
   - Reference:
@@ -157,11 +153,9 @@ plugins:
             Home: خانه
             Cores: هسته‌ها
             Apps: برنامه‌ها
-            Surge & Loon: Surge و Loon
             More: بیشتر
-            WireGuard, OpenVPN & routers: WireGuard، OpenVPN و روترها
+            Text lists & MikroTik: لیست‌های متنی و MikroTik
             macOS & Linux (splitroute): macOS و Linux (splitroute)
-            Browsers (PAC): مرورگرها (PAC)
             AdGuard Home & Pi-hole: AdGuard Home و Pi-hole
             Check a domain: بررسی دامنه
             Reference: مرجع

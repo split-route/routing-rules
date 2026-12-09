@@ -1,41 +1,42 @@
 # CLAUDE.md
 
-Routing rules and ready-made configs for proxy/VPN clients, rebuilt daily from public lists (currently Iran).
-Go build pipeline, MkDocs site in English and Persian, published as GitHub release assets.
+Rule-sets for proxy/VPN clients and ready-made configs, rebuilt daily from v2fly, DB-IP and public lists (currently Iran).
+Go build pipeline, MkDocs site in English and Persian; rule-sets are published on the `release` branch, configs as GitHub release assets.
 
 ## Architecture
 
-Data flows one way: `sources.yaml` → fetch → parse → merge → safety checks → emit → `dist/`, `out/`, `docs/`.
+Data flows one way: `sources.yaml` → fetch (upstream base + our sources) → parse → overlay → safety checks → emit → `dist/`, `out/tree/`, `build/src/`, `docs/`.
 
 | Path | Role |
 |------|------|
-| `sources.yaml` | Source registry: categories, actions, upstream URLs and formats. Format documented at the top. |
+| `sources.yaml` | Registry: `upstream` (dlc.dat, DB-IP), categories (each is a tag: `tag`, `base`, `minus`), our sources. Format documented at the top. |
 | `data/` | Hand-maintained lists (allowlist, Iranian ad networks, DNS block-page IPs, private ranges) and `canaries.txt` (known answers). |
-| `cmd/build` | Orchestration and all I/O: config, fetching with last-known-good fallback, rule order, canaries, writing outputs and generated docs. |
-| `cmd/verify` | Checks compiled rule-sets and the PAC file against canaries using the clients' own tools (sing-box, mihomo, Node.js). |
+| `cmd/build` | Orchestration and all I/O. `upstream.go`: base data with last-known-good fallback, count floors, `overlay`. `tree.go`: the publish tree. `rules.go`: config rule order (`buildConfRules`, `ruleOrder`), canaries. `docs.go`: generated docs pages. |
+| `cmd/verify` | Checks compiled `.srs` files against the canaries with sing-box. |
 | `internal/fetch` | HTTP with ETag cache. |
-| `internal/parse` | Upstream formats (hosts, domains, ABP, v2fly, CIDR, JSON, DB-IP) → normalized `parse.Result`. |
-| `internal/merge` | Dedup, allowlist, verdicts across categories. |
-| `internal/emit` | One file per client format (`singbox.go`, `clash.go`, `v2ray.go`, `karing.go`, …), text templates in `templates/`, doc-page locales in `locales/`. |
-| `scripts/` | CI steps: install tools, compile, check configs, publish, release notes. |
+| `internal/parse` | Upstream formats (hosts, domains, ABP, v2fly text, CIDR, JSON, DB-IP, `dlc.dat`/`geoip.dat`) → normalized `parse.Result`. |
+| `internal/merge` | Dedup, allowlist, verdicts. |
+| `internal/emit` | One file per output format (`singbox.go`, `v2ray.go`, `karing.go`, `formats.go`, …), text templates in `templates/`, doc-page locales in `locales/`. |
+| `scripts/` | CI steps: install tools, compile `.srs`, check the `.dat` files, publish, release notes. |
 | `docs/en`, `docs/fa` | MkDocs pages. `urls.md` and `sources.md` are generated and gitignored. |
 
 Rules:
 
 - `internal/*` packages are pure: bytes in, bytes out, no network or filesystem side effects (except `fetch`). I/O lives in `cmd/`.
 - Dependencies point downward: `cmd` → `emit`/`merge` → `parse`. `internal` packages never import `cmd`.
-- Rule order is the contract: early REJECT (DNS block pages) → private DIRECT → REJECT → PROXY → Iran DIRECT → final PROXY. Every client format must keep the same order; `ruleOrder` in `cmd/build/rules.go` is the single source.
-- Outputs must be byte-deterministic (sorted, no timestamps). A release is published only when checksums change, so non-determinism means a release every day.
-- Safety checks run before anything is written: no empty lists, allowlist, canaries. A failing source falls back to its last good copy; never weaken these checks to make a build pass.
-- Outputs are never committed to `main`. The release set plus every upstream geosite/geoip `.srs` (into `sing-box/geosite/` and `sing-box/geoip/`, from SagerNet) and the full v2fly `.dat` files (`v2ray/`) is force-pushed as one orphan commit to the `release` branch (`scripts/publish-branch.sh`, only when its `SHA256SUMS` changes; a failed upstream fetch leaves the branch alone); that bot-only branch is the one force-push exception. The branch has one folder per client or purpose (`shadowrocket/`, `sing-box/{geoip,geosite,source,config}/` (upstream SagerNet sets with ours added; a name in both is merged: decompiled, rules unioned, compiled again), `mihomo/{rule-set,text,config}/`, `xray/`, …; layout in the script's header) and a folder holds only what that client reads; a new generated file must be given its folder in the script's `case` or the run fails. Releases keep their current flat file set and stay under GitHub's 1000-asset cap: large generated sets go to `release` only.
+- A tag is a geosite or geoip name. Our category merges into the upstream tag of the same name (or its `tag:`); upstream tags no category names are published untouched. The two namespaces (geosite, geoip) are separate.
+- Rule order is the contract for the two kept configs (`shadowrocket.conf`, `karing.json`): early REJECT (DNS block pages) → private DIRECT → REJECT → PROXY → Iran DIRECT → final PROXY. `buildConfRules` in `cmd/build/rules.go` is the single source; `ruleOrder` mirrors it for the canaries.
+- Outputs must be byte-deterministic (sorted, no timestamps). The `release` branch is pushed, and a release published, only when checksums change, so non-determinism means a push every day.
+- Safety checks run before anything is written: upstream count floors (`minSiteTags`, `minIPTags`, `minIPRanges`), no empty lists, allowlist, canaries. A failing source or upstream file falls back to its last good copy; never weaken these checks to make a build pass.
+- Our own prefixes are checked for over-broad blocks per category (`minBits`); upstream country data is not (it legitimately holds broad blocks).
+- Outputs are never committed to `main`. The tree (`sing-box/`, `shadowrocket/`, `txt/`, `v2ray/`, `mikrotik/`, `adguard/`) is force-pushed as one orphan commit to the `release` branch (`scripts/publish-branch.sh`, only when its `SHA256SUMS` changes; it refuses a partial tree); that bot-only branch is the one force-push exception. Layout: `<format>/geosite|domain/…`, `<format>/geoip|ip/…`, see the script header. Only `shadowrocket.conf` and `karing.json` are release assets, and a new release is made only when they change.
 
-### Adding a client format
+### Adding an output format
 
-1. Emitter in `internal/emit/<client>.go` (or a template in `templates/`), driven by `RouteData`/`ConfData`, not by re-deriving rule order.
-2. A test in `internal/emit` that checks rule order and at least one REJECT/DIRECT line.
-3. Wire it in `cmd/build`, add its row to the File URLs data, and add any new strings to `internal/emit/locales/fa.json`.
-4. If the client has a CLI validator, add it to `scripts/check-configs.sh`.
-5. Docs page in both `docs/en` and `docs/fa`, nav entry in `mkdocs.yml`, row in the README outputs table.
+1. Emitter in `internal/emit/<format>.go`, fed by the tag data (`World`), not by re-deriving rule order.
+2. Render it in `treeFiles` (`cmd/build/tree.go`) and add its folder to `treeDirs`; a test in `cmd/build/tree_test.go` and one in `internal/emit`.
+3. Add its folder to the header of `scripts/publish-branch.sh`; if the client has a CLI validator, add a check step to CI.
+4. Docs: a row in `docs.go`, new strings in `internal/emit/locales/fa.json`, a page in both `docs/en` and `docs/fa` with a nav entry in `mkdocs.yml`, a row in the README outputs table.
 
 ## Code
 
@@ -52,10 +53,11 @@ Rules:
 ```sh
 gofmt -l . && go vet ./... && go test ./...
 go run ./cmd/build                 # full build; needs network
+scripts/compile-tree.sh && scripts/check-dat.sh out/tree && go run ./cmd/verify
 mkdocs build --strict              # docs; deps pinned in requirements-docs.txt (use a venv)
 ```
 
-`scripts/check-configs.sh` and `cmd/verify` need sing-box, Xray and mihomo (`scripts/install-tools.sh`); CI runs them.
+`compile-tree.sh`, `check-dat.sh` and `cmd/verify` need sing-box and Xray (`scripts/install-tools.sh`); CI runs them.
 
 ## Docs
 

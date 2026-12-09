@@ -14,14 +14,26 @@
 settings:
   user_agent: "routing-rules-builder/1.0 (+https://github.com/split-route/routing-rules)"
   repo_url: https://github.com/split-route/routing-rules
-  # Rule-set URLs written into the configs. Files are published as assets of the latest
-  # GitHub release; this URL always redirects to the newest copy.
-  base_url: https://github.com/split-route/routing-rules/releases/latest/download
+  # Rule-set URLs written into the configs: the lists live on the force-pushed `release` branch
+  # (scripts/publish-branch.sh); the configs themselves are assets of the latest GitHub release.
+  base_url: https://raw.githubusercontent.com/split-route/routing-rules/release
+  release_url: https://github.com/split-route/routing-rules/releases/latest/download
   timeout: 90s
   concurrency: 16
   retries: 3
   max_bytes: 67108864        # per-source default size cap (64 MiB)
   list_cap_warn: 200000      # warn above this many rules in one list (iOS NE memory)
+
+# Base data for every published tag. Our categories are merged into the upstream tag of the same
+# name (or their `tag:`); `base:` takes another upstream geosite tag as the starting point instead,
+# `minus:` removes tags from it. Untouched upstream tags are published as they are.
+upstream:
+  # Verified against its published sha256. v2fly's geosite tags (domains, with @attributes).
+  geosite_url: https://github.com/v2fly/domain-list-community/releases/latest/download/dlc.dat
+  geosite_sum_url: https://github.com/v2fly/domain-list-community/releases/latest/download/dlc.dat.sha256sum
+  # CC BY 4.0, attribution "IP Geolocation by DB-IP" with a link to https://db-ip.com required.
+  # One monthly file ({YYYY-MM}: current UTC month, previous as fallback) grouped by country: the geoip tags.
+  geoip_url: https://download.db-ip.com/free/dbip-country-lite-{YYYY-MM}.csv.gz
 
 # Order matters: REJECT rule-sets appear in the config in this order.
 categories:
@@ -30,10 +42,11 @@ categories:
   - {name: malware,      action: reject, enabled: true}
   - {name: phishing,     action: reject, enabled: true}
   - {name: cryptominers, action: reject, enabled: true}
-  - {name: ads,          action: reject, enabled: true}
+  - {name: ads,          action: reject, enabled: true, tag: category-ads-all}  # merged into v2fly's ads tag
   - {name: sanctioned,   action: proxy,  enabled: true}
-  - {name: ir-domains,   action: direct, enabled: true}
-  - {name: ir-cidr,      action: direct, enabled: true}
+  # v2fly has no "ir" tag: category-ir is it, minus the ad networks it includes (those belong in ads, not DIRECT).
+  - {name: ir-domains,   action: direct, enabled: true, tag: ir, base: category-ir, minus: [category-ads-ir]}
+  - {name: ir-cidr,      action: direct, enabled: true, tag: ir}  # joins DB-IP's ir
   # Optional lists: built and published, not referenced by shadowrocket.conf.
   - {name: social,       action: none,   enabled: true}
   - {name: nsfw,         action: none,   enabled: true}
@@ -49,7 +62,7 @@ categories:
   # Every CDN above in one list (for the splitroute core, which marks a server behind one: its address says nothing of where it is).
   - {name: cdn,          action: none,   enabled: true, union: [arvancloud, parspack, derak, cloudflare, cloudfront, fastly, gcore]}
   - {name: telegram,     action: none,   enabled: true}
-  - {name: tor-exit,     action: none,   enabled: true}
+  - {name: tor-exit,     action: none,   enabled: true, tag: tor}
   - {name: netflix,      action: none,   enabled: true}
 
 sources:
@@ -63,15 +76,6 @@ sources:
     license: MIT (bootmortis/iran-hosted-domains)
     # "other" excludes bootmortis' ads category (domains.txt mixes both; ad networks
     # belong in ads.list, not DIRECT).
-  - name: v2fly-category-ir
-    url: https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/category-ir
-    format: v2fly
-    skip_includes: [category-ads-ir]
-    category: ir-domains
-    enabled: true
-    license: MIT (v2fly/domain-list-community)
-    # data/ir does not exist upstream (404); category-ir includes all *-ir sub-lists.
-    # category-ads-ir is skipped: ad networks belong in ads.list, not DIRECT.
 
   # ---------- Iran IPs ----------
   - name: ripestat-ir
@@ -101,20 +105,11 @@ sources:
     category: ir-injected
     enabled: true
     license: This repository (values from Chocolate4U/Iran-v2ray-rules)
-  - name: dbip-lite-ir
-    url: https://download.db-ip.com/free/dbip-country-lite-{YYYY-MM}.csv.gz
-    format: dbip-csv
-    country: IR
-    category: ir-cidr
-    enabled: true
-    license: CC BY 4.0 (DB-IP Lite; attribution "IP Geolocation by DB-IP" with a link to https://db-ip.com required)
-    # Monthly file: {YYYY-MM} is the current UTC month, falling back to the previous month.
-    # Geolocation-based (where ranges are used), unlike the registry-based sources above.
 
   # ---------- Iranian CDN lists (optional) ----------
   # Not sources of ir-cidr: the feeds include edge servers abroad (Vultr, Hetzner,
   # DigitalOcean, CDN77) that must not go DIRECT. Their Iranian ranges are already
-  # in ripestat-ir / dbip-lite-ir.
+  # in the ir tag (ripestat-ir and the upstream DB-IP data).
   - name: arvancloud-list
     url: https://www.arvancloud.ir/en/ips.txt
     format: cidr
@@ -259,12 +254,6 @@ sources:
     enabled: false
     license: Dan Pollock's hosts (someonewhocares.org); free for personal use
     # Disabled by default: adds ~9k hosts, older list with more false positives.
-  - name: v2fly-category-ads-all
-    url: https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/category-ads-all
-    format: v2fly
-    category: ads
-    enabled: true
-    license: MIT (v2fly/domain-list-community)
 
   # ---------- Malware ----------
   - name: urlhaus-hosts
