@@ -18,7 +18,12 @@ const (
 	Suffix  Kind = iota // DOMAIN-SUFFIX
 	Exact               // DOMAIN
 	Keyword             // DOMAIN-KEYWORD
+	Regex               // regular expression; only sing-box and v2ray formats can express it
 )
+
+// Literal reports whether the kind names a domain (Suffix, Exact), as opposed
+// to a pattern (Keyword, Regex) that formats built for plain names cannot hold.
+func (k Kind) Literal() bool { return k == Suffix || k == Exact }
 
 // Domain is a single domain rule.
 type Domain struct {

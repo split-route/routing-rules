@@ -114,3 +114,17 @@ func TestSubtract(t *testing.T) {
 		}
 	}
 }
+
+func TestRegexMatchesAndSurvivesDedupe(t *testing.T) {
+	re := parse.Domain{Kind: parse.Regex, Name: `^ads[0-9]+\.example\.com$`}
+	for name, want := range map[string]bool{"ads12.example.com": true, "ads.example.com": false, "xads12.example.com": false} {
+		if got := Matches(re, name); got != want {
+			t.Errorf("Matches(%q) = %v, want %v", name, got, want)
+		}
+	}
+	// a regex is not a name: a suffix parent must not swallow it, and it stays in the output
+	out := Domains([]parse.Domain{{Kind: parse.Suffix, Name: "example.com"}, re})
+	if len(out) != 2 {
+		t.Errorf("Domains dropped the regex: %v", out)
+	}
+}
