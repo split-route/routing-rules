@@ -31,27 +31,25 @@ var (
 //	adguard/<tag>.txt, adguard/default.txt          block lists only: reject categories and the DNS-blocklist extras
 func treeFiles(w World, cats []Category) (tree, src map[string][]byte, err error) {
 	tree, src = map[string][]byte{}, map[string][]byte{}
-	taken := map[string]string{} // file name -> tag, to catch "a@b" colliding with a tag named "a_b"
-	claim := func(kind, tag string) (string, error) {
-		name := w.fileName(kind, tag)
-		if other, ok := taken[kind+"/"+name]; ok {
-			return "", fmt.Errorf("%s tags %q and %q both map to file name %q", kind, other, tag, name)
-		}
-		taken[kind+"/"+name] = tag
-		return name, nil
-	}
+	// "aws@cn" and a tag named "aws-cn" share a file name: their domains are merged into one file.
+	byName := map[string][]parse.Domain{}
+	merged := map[string]bool{}
 	for _, tag := range slices.Sorted(maps.Keys(w.Sites)) {
-		d := sortedDomains(w.Sites[tag])
+		name := w.fileName("geosite", tag)
+		merged[name] = merged[name] || len(byName[name]) > 0 && len(w.Sites[tag]) > 0
+		byName[name] = append(byName[name], w.Sites[tag]...)
+	}
+	for _, name := range slices.Sorted(maps.Keys(byName)) {
+		d := sortedDomains(byName[name])
+		if merged[name] {
+			d = merge.Domains(byName[name])
+		}
 		if len(d) == 0 {
 			continue
 		}
 		b, err := emit.SingBoxDomains(d)
 		if err != nil {
-			return nil, nil, fmt.Errorf("geosite %s: %w", tag, err)
-		}
-		name, err := claim("geosite", tag)
-		if err != nil {
-			return nil, nil, err
+			return nil, nil, fmt.Errorf("geosite %s: %w", name, err)
 		}
 		src["domain/"+name+".json"] = b
 		tree["txt/domain/"+name+".txt"] = emit.TextDomains(d)
@@ -69,10 +67,7 @@ func treeFiles(w World, cats []Category) (tree, src map[string][]byte, err error
 		if err != nil {
 			return nil, nil, fmt.Errorf("geoip %s: %w", tag, err)
 		}
-		name, err := claim("geoip", tag)
-		if err != nil {
-			return nil, nil, err
-		}
+		name := w.fileName("geoip", tag)
 		src["ip/"+name+".json"] = b
 		tree["txt/ip/"+name+".txt"] = emit.TextCIDRs(c)
 		tree["shadowrocket/ip/"+name+".list"] = emit.List(name, nil, c)
@@ -105,10 +100,11 @@ var siteCountries = map[string]bool{"cn": true, "ir": true}
 // fileName is the file name of a tag in the per-tag formats (sing-box, shadowrocket, txt, mikrotik).
 // Only country tags carry the geosite-/geoip- prefix ("geoip-us"); kind is "geosite" or "geoip".
 // Every other tag keeps its bare name ("cdn", "google"), so no prefix suggests a geography it doesn't have.
-// An "@attribute" tag becomes "_attribute". An IP tag is a country when it is a two-letter DB-IP code; the .dat files keep bare tags.
+// An "@attribute" tag becomes "-attribute". An IP tag is a country when it is a two-letter DB-IP code; the .dat files keep bare tags.
 func (w World) fileName(kind, tag string) string {
-	// "-" would collide: v2fly has both aws-cn and aws@cn (and 7 more such pairs)
-	tag = strings.ReplaceAll(tag, "@", "_") // adobe@ads -> adobe_ads: no "@" in URLs
+	// adobe@ads -> adobe-ads: no "@" in URLs. v2fly also has plain tags like aws-cn next to aws@cn (8 pairs);
+	// treeFiles merges those into one file.
+	tag = strings.ReplaceAll(tag, "@", "-")
 	if len(tag) == 2 && w.IPs[tag] != nil && (kind == "geoip" || siteCountries[tag]) {
 		return kind + "-" + tag
 	}

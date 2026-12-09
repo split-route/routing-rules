@@ -59,7 +59,7 @@ func TestTreeFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, p := range []string{
-		"txt/domain/geosite-ir.txt", "txt/ip/geoip-ir.txt", "txt/ip/cdn.txt", "txt/domain/adobe_ads.txt", "txt/domain/ap.txt", "txt/domain/hm.txt", "txt/ip/geoip-hm.txt", "shadowrocket/ip/cdn.list", "shadowrocket/domain/geosite-ir.list", "shadowrocket/ip/geoip-ir.list",
+		"txt/domain/geosite-ir.txt", "txt/ip/geoip-ir.txt", "txt/ip/cdn.txt", "txt/domain/adobe-ads.txt", "txt/domain/ap.txt", "txt/domain/hm.txt", "txt/ip/geoip-hm.txt", "shadowrocket/ip/cdn.list", "shadowrocket/domain/geosite-ir.list", "shadowrocket/ip/geoip-ir.list",
 		"mikrotik/geoip-ir.rsc", "v2ray/geosite.dat", "v2ray/geoip.dat", "adguard/category-ads-all.txt", "adguard/default.txt",
 	} {
 		if _, ok := tree[p]; !ok {
@@ -85,9 +85,13 @@ func TestTreeFiles(t *testing.T) {
 	}
 }
 
-func TestTreeFilesNameCollision(t *testing.T) {
-	w := World{Sites: map[string][]parse.Domain{"a@b": {sfx("x.example")}, "a_b": {sfx("y.example")}}}
-	if _, _, err := treeFiles(w, nil); err == nil {
-		t.Fatal("a@b and a_b map to one file name; want an error")
+func TestTreeFilesMergesAttributeAndPlainTag(t *testing.T) {
+	w := World{Sites: map[string][]parse.Domain{"a@b": {sfx("x.example")}, "a-b": {sfx("y.example"), sfx("x.example")}}}
+	tree, _, err := treeFiles(w, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := string(tree["txt/domain/a-b.txt"]), "x.example\ny.example\n"; got != want {
+		t.Errorf("txt/domain/a-b.txt = %q, want %q (a@b merged into a-b, deduped)", got, want)
 	}
 }

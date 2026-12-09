@@ -91,7 +91,7 @@ func writeDocPages(dir string, l *emit.Locale, cfg Config, health map[string]out
 	configs.Rows = append(configs.Rows,
 		releaseRow("shadowrocket.conf", T("Shadowrocket config: REJECT, PROXY, DIRECT, GEOIP, FINAL")),
 		releaseRow("karing.json", T("Karing custom diversion rules (Block, Direct)")))
-	sets := emit.DocSection{ID: emit.Slug("Rule-sets"), Title: T("Rule-sets"), Note: T("One file per tag, on the `release` branch. A tag is a v2fly geosite tag (`google`, `category-ads-all`, `google@cn`), a country code (`ir`, `us`) or one of ours (`cdn`, `private`). `<name>` is the tag (`google@cn` becomes `google_cn`), with a `geosite-` (domains) or `geoip-` (IP ranges) prefix only for countries: `geoip-us`, `geosite-ir`, but `cdn`. `ir` and `category-ads-all` include this project's own sources.")}
+	sets := emit.DocSection{ID: emit.Slug("Rule-sets"), Title: T("Rule-sets"), Note: T("One file per tag, on the `release` branch. A tag is a v2fly geosite tag (`google`, `category-ads-all`, `google@cn`), a country code (`ir`, `us`) or one of ours (`cdn`, `private`). `<name>` is the tag (`google@cn` becomes `google-cn`, merged with a tag of that name), with a `geosite-` (domains) or `geoip-` (IP ranges) prefix only for countries: `geoip-us`, `geosite-ir`, but `cdn`. `ir` and `category-ads-all` include this project's own sources.")}
 	sets.Rows = append(sets.Rows,
 		pattern("sing-box/domain/<name>.srs", T("sing-box rule-set, domains (binary, format version 1)")),
 		pattern("sing-box/ip/<name>.srs", T("sing-box rule-set, IP ranges (binary, format version 1)")),
