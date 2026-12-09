@@ -14,17 +14,20 @@ Every tag is also published as a plain text list, and every IP tag as a MikroTik
 | `txt/ip/<tag>.txt` | One IP range per line, IPv4 and IPv6 |
 | `txt/domain/<tag>.txt` | One domain per line, no prefixes. Treat each as the domain and its subdomains. Keyword and regex rules are left out |
 
+In the text, Shadowrocket and MikroTik folders, country IP lists are named `geoip-<cc>` (`geoip-us`, `geoip-ir`);
+other IP tags keep their name (`cdn`, `telegram`).
+
 Example: the Iranian IP ranges.
 
 ```
-https://raw.githubusercontent.com/split-route/routing-rules/release/txt/ip/ir.txt
+https://raw.githubusercontent.com/split-route/routing-rules/release/txt/ip/geoip-ir.txt
 ```
 
 Load the IPv4 ranges into an `ipset`:
 
 ```sh
 ipset create ir hash:net
-curl -fsSL https://raw.githubusercontent.com/split-route/routing-rules/release/txt/ip/ir.txt | grep -v : | while read -r net; do ipset add ir "$net"; done
+curl -fsSL https://raw.githubusercontent.com/split-route/routing-rules/release/txt/ip/geoip-ir.txt | grep -v : | while read -r net; do ipset add ir "$net"; done
 ```
 
 ## MikroTik
@@ -33,8 +36,8 @@ curl -fsSL https://raw.githubusercontent.com/split-route/routing-rules/release/t
 current ranges. Running it again updates the list.
 
 ```
-/tool fetch url="https://raw.githubusercontent.com/split-route/routing-rules/release/mikrotik/ir.rsc" mode=https
-/import file-name=ir.rsc
+/tool fetch url="https://raw.githubusercontent.com/split-route/routing-rules/release/mikrotik/geoip-ir.rsc" mode=https
+/import file-name=geoip-ir.rsc
 ```
 
 !!! warning

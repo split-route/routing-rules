@@ -194,7 +194,7 @@ func shadowrocketRules(base, action string, refs []ruleRef) []emit.ConfRule {
 			out = append(out, emit.ConfRule{URL: base + "/shadowrocket/domain/" + r.Tag + ".list", Action: action})
 		}
 		if r.IPs {
-			out = append(out, emit.ConfRule{URL: base + "/shadowrocket/ip/" + r.Tag + ".list", Action: action})
+			out = append(out, emit.ConfRule{URL: base + "/shadowrocket/ip/" + ipFileName(r.Tag) + ".list", Action: action})
 		}
 	}
 	return out
