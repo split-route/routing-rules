@@ -34,7 +34,7 @@ Karing خودش rule-setها را دانلود و آپدیت می‌کند، پ�
 
 | گروه | عمل | rule-setها |
 |------|-----|-----------|
-| 🚫 Block | `block` | `geoip-ir-injected` (آدرس‌های صفحه مسدودسازی DNS)، `geosite-malware`، `geoip-malware`، `geosite-phishing`، `geoip-phishing`، `geosite-cryptominers`، `geosite-ads` |
+| 🚫 Block | `block` | `geoip-ir-injected` (آدرس‌های صفحه مسدودسازی DNS)، `geosite-malware`، `geoip-malware`، `geosite-phishing`، `geoip-phishing`، `geosite-cryptominers`، `geosite-category-ads-all` |
 | ✅ Direct | `direct` | `geosite-private`، `geoip-private` (نام‌های محلی و بازه‌های خصوصی)، `geosite-ir`، `geoip-ir` |
 
 بقیه ترافیک از پراکسی‌ای که در Karing انتخاب کرده‌اید عبور می‌کند. `geosite-ir` دامنه‌های `.ir` و
@@ -45,5 +45,5 @@ Karing خودش rule-setها را دانلود و آپدیت می‌کند، پ�
     اضافه کنید. ایمپورت نسخه جدید این فایل ممکن است آن تغییرات را پاک کند، پس قوانین خودتان را در گروهی
     جداگانه نگه دارید.
 
-برای rule-setهای بیشتر (`geosite-nsfw`، `geoip-telegram` و …) لینک `.srs` آن‌ها را به یک گروه اضافه
-کنید؛ ببینید [لینک فایل‌ها](urls.md#sing-box-rule-sets-binary).
+برای rule-setهای بیشتر (`geosite-nsfw`، `geoip-telegram`، هر برچسب v2fly و …) لینک `.srs` آن‌ها را به یک گروه اضافه
+کنید؛ ببینید [sing-box](sing-box.md#tags).

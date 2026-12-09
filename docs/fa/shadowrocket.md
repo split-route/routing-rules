@@ -15,8 +15,8 @@ icon: material/rocket-launch-outline
 
 !!! note "نکته"
     این دکمه فقط روی دستگاهی کار می‌کند که Shadowrocket روی آن نصب است. کانفیگ در حال استفاده را جایگزین
-    می‌کند؛ برای نگه داشتن کانفیگ خودتان از [ماژول](#keep-your-own-config-module) استفاده کنید. اگر اتفاقی
-    نیفتاد، مراحل دستی زیر را انجام دهید.
+    می‌کند؛ برای نگه داشتن کانفیگ خودتان فقط خطوط `RULE-SET` موردنظر را به آن اضافه کنید
+    ([پایین](#add-a-list)). اگر اتفاقی نیفتاد، مراحل دستی زیر را انجام دهید.
 
 ## ایمپورت دستی
 
@@ -42,70 +42,50 @@ icon: material/rocket-launch-outline
 
 ![انگشتتان را روی کانفیگ نگه دارید و Update را بزنید](../assets/img/shadowrocket-update.webp){ width="300" loading=lazy }
 
-## کانفیگ خودتان را نگه دارید (ماژول) {#keep-your-own-config-module}
-
-اگر کانفیگ دلخواه خودتان را دارید (سرورها، قوانین یا تنظیمات خودتان)، به‌جای ایمپورت کانفیگ بالا این
-قوانین را به‌صورت **ماژول** اضافه کنید. ماژول همان قوانین را بدون قانون پایانی دارد، پس کانفیگ شما سرورها و
-`FINAL` خودش را نگه می‌دارد.
-
-[:material-puzzle-outline: نصب ماژول در Shadowrocket](shadowrocket://install?module=https://github.com/split-route/routing-rules/releases/latest/download/routing-rules.sgmodule){ .md-button }
-
-یا آن را دستی اضافه کنید:
-
-1. لینک ماژول را کپی کنید:
-
-    ```
-    https://github.com/split-route/routing-rules/releases/latest/download/routing-rules.sgmodule
-    ```
-
-2. Shadowrocket ←‏ تب **Config** ←‏ **Modules** ←‏ **+** ←‏ لینک را پیست کنید ←‏ **Download**.
-3. مطمئن شوید ماژول فعال است.
-
-قوانین برای سایت‌هایی که IP ایران را مسدود می‌کنند از policy با نام `PROXY` (پراکسی داخلی Shadowrocket)
-استفاده می‌کنند. ماژول‌ها هم مثل کانفیگ، خودکار آپدیت می‌شوند؛ برای آپدیت فوری، ماژول را از صفحه
-**Modules** آپدیت کنید.
-
 ## ترتیب قوانین
+
+لیست‌ها در شاخه `release` هستند: `shadowrocket/domain/<tag>.list` و `shadowrocket/ip/<tag>.list`.
 
 | # | قانون | عمل |
 |---|-------|-----|
-| ۱ | `ir-injected.list` (آدرس‌های صفحه مسدودسازی DNS ایران) | REJECT |
-| ۲ | `private.list` (نام‌های محلی مانند `.lan`، `.local`، `localhost`، صفحه روترها؛ بازه‌های IP خصوصی) | DIRECT |
-| ۳ | `malware.list`، `phishing.list`، `cryptominers.list`، `ads.list` | REJECT |
-| ۴ | `sanctioned.list` | PROXY |
-| ۵ | `DOMAIN-SUFFIX,ir`، `ir-domains.list` | DIRECT |
-| ۶ | `ir-cidr.list` | DIRECT |
+| ۱ | `ir-injected` (لیست IP: آدرس‌های صفحه مسدودسازی DNS ایران) | REJECT |
+| ۲ | `private` (نام‌های محلی مانند `.lan`، `.local`، `localhost`، صفحه روترها؛ بازه‌های IP خصوصی) | DIRECT |
+| ۳ | `malware`، `phishing` (دامنه و IP)، `cryptominers`، `category-ads-all` (دامنه) | REJECT |
+| ۴ | `sanctioned` | PROXY |
+| ۵ | `DOMAIN-SUFFIX,ir`، `ir` (دامنه‌ها) | DIRECT |
+| ۶ | `ir` (بازه‌های IP) | DIRECT |
 | ۷ | `GEOIP,IR` | DIRECT |
 | ۸ | `FINAL` | PROXY |
 
-## افزودن لیست اختیاری
+Shadowrocket قانون regex ندارد، پس قانون‌های regex در این لیست‌ها نیستند.
+
+## افزودن لیست {#add-a-list}
 
 کانفیگ را ویرایش کنید (**Config** ←‏ انگشتتان را روی کانفیگ نگه دارید ←‏ **Edit Config** ←‏ **Rule**) و یک خط بالای
-`FINAL` اضافه کنید. برای مثال:
+`FINAL` اضافه کنید. هر برچسبی جواب می‌دهد، از جمله همه لیست‌های دامنه v2fly و همه کشورها. برای مثال:
 
 ```
-RULE-SET,https://github.com/split-route/routing-rules/releases/latest/download/nsfw.list,REJECT
-RULE-SET,https://github.com/split-route/routing-rules/releases/latest/download/telegram.list,PROXY
+RULE-SET,https://raw.githubusercontent.com/split-route/routing-rules/release/shadowrocket/domain/nsfw.list,REJECT
+RULE-SET,https://raw.githubusercontent.com/split-route/routing-rules/release/shadowrocket/ip/telegram.list,PROXY
+RULE-SET,https://raw.githubusercontent.com/split-route/routing-rules/release/shadowrocket/domain/netflix.list,PROXY
 ```
 
 !!! warning "توجه"
     ویرایش محلی با آپدیت کانفیگ از `update-url` از بین می‌رود. برای حفظ تغییرات، کانفیگ خودتان را
     بسازید و فقط با خطوط `RULE-SET` به این لیست‌ها ارجاع دهید.
 
-لینک همه لیست‌ها: [لینک فایل‌ها](urls.md#shadowrocket-rule-lists).
+لینک همه لیست‌ها: [لینک فایل‌ها](urls.md#rule-sets).
 
 ## لیست‌های سبک‌تر
 
-iOS حافظه برنامه‌های VPN را محدود می‌کند و `ads.list` بزرگ است. دو گزینه سبک‌تر:
+iOS حافظه برنامه‌های VPN را محدود می‌کند و `category-ads-all` بزرگ است (حدود ۱۷۰ هزار قانون). به‌جایش از
+`ads-lite` استفاده کنید (حدود ۵ هزار قانون از منابع کوچک و دست‌چین‌شده: شبکه‌های تبلیغاتی و ردیاب‌های ایرانی،
+لیست Peter Lowe، v2fly): در کانفیگ، خط `category-ads-all.list` را با این خط عوض کنید:
 
-- **DOMAIN-SET**: همان دامنه‌ها در قالبی که Shadowrocket و Surge بهینه‌تر لود می‌کنند. خط `RULE-SET`
-  یک لیست دامنه را با خط `DOMAIN-SET` جایگزین کنید، مثلاً
-  `DOMAIN-SET,https://github.com/split-route/routing-rules/releases/latest/download/ads-domainset.txt,REJECT`. فایل‌های DOMAIN-SET فقط دامنه دارند، پس برای لیست‌هایی که
-  بازه IP هم دارند (`malware`، `phishing`) همان `RULE-SET` را نگه دارید.
-- **ads-lite**: حدود ۵ هزار قانون از منابع کوچک و دست‌چین‌شده (شبکه‌های تبلیغاتی و ردیاب‌های ایرانی، لیست
-  Peter Lowe، v2fly) به‌جای حدود ۱۷۶ هزار. به‌جای `ads.list` از `ads-lite.list` (یا `ads-lite-domainset.txt`)
-  استفاده کنید.
+```
+RULE-SET,https://raw.githubusercontent.com/split-route/routing-rules/release/shadowrocket/domain/ads-lite.list,REJECT
+```
 
 !!! note "نکته"
-    کانفیگ پیش‌فرض `RULE-SET` با `ads.list` کامل را نگه می‌دارد. این گزینه‌ها روی همه دستگاه‌ها تست
-    نشده‌اند؛ اگر برنامه مشکل حافظه دارد یا مدام دوباره وصل می‌شود، از آن‌ها استفاده کنید.
+    کانفیگ پیش‌فرض لیست کامل را استفاده می‌کند. این گزینه روی همه دستگاه‌ها تست نشده؛ اگر برنامه مشکل حافظه
+    دارد یا مدام دوباره وصل می‌شود، از آن استفاده کنید.

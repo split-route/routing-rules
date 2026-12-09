@@ -33,7 +33,7 @@ Karing downloads the rule-sets itself and refreshes them, so you don't need to r
 
 | Group | Action | Rule-sets |
 |-------|--------|-----------|
-| 🚫 Block | `block` | `geoip-ir-injected` (DNS block-page addresses), `geosite-malware`, `geoip-malware`, `geosite-phishing`, `geoip-phishing`, `geosite-cryptominers`, `geosite-ads` |
+| 🚫 Block | `block` | `geoip-ir-injected` (DNS block-page addresses), `geosite-malware`, `geoip-malware`, `geosite-phishing`, `geoip-phishing`, `geosite-cryptominers`, `geosite-category-ads-all` |
 | ✅ Direct | `direct` | `geosite-private`, `geoip-private` (local names and private ranges), `geosite-ir`, `geoip-ir` |
 
 Everything else goes through the proxy you select in Karing. `geosite-ir` already includes the `.ir` and
@@ -43,5 +43,5 @@ Everything else goes through the proxy you select in Karing. `geosite-ir` alread
     You can add your own domains (for example `domain_suffix` or `domain_regex`) to either group in Karing.
     Importing a new copy of this file may replace those edits, so keep your own rules in a separate group.
 
-To use more rule-sets (`geosite-nsfw`, `geoip-telegram`, …), add their `.srs` URLs to a group; see
-[File URLs](urls.md#sing-box-rule-sets-binary).
+To use more rule-sets (`geosite-nsfw`, `geoip-telegram`, any v2fly tag…), add their `.srs` URLs to a group; see
+[sing-box](sing-box.md#tags).

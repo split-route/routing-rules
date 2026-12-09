@@ -12,50 +12,49 @@ icon: material/alpha-x-circle-outline
 `geosite.dat`
 
 ```
-https://github.com/split-route/routing-rules/releases/latest/download/geosite.dat
+https://raw.githubusercontent.com/split-route/routing-rules/release/v2ray/geosite.dat
 ```
 
 `geoip.dat`
 
 ```
-https://github.com/split-route/routing-rules/releases/latest/download/geoip.dat
+https://raw.githubusercontent.com/split-route/routing-rules/release/v2ray/geoip.dat
 ```
 
 باز کردن این لینک‌ها در مرورگر، فایل‌ها را دانلود می‌کند.
 
 ## برچسب‌ها
 
-| `geosite:` | `geoip:` |
-|------------|----------|
-| `ads`، `malware`، `phishing`، `cryptominers`، `sanctioned`، `ir`، `private`، `social`، `nsfw`، `tracking` | `ir`، `malware`، `phishing`، `private`، `cloudflare`، `cloudfront`، `fastly`، `gcore`، `telegram`، `tor`، `netflix` |
+| فایل | برچسب‌ها |
+|------|----------|
+| `geosite.dat` | همه برچسب‌های [v2fly domain-list-community](https://github.com/v2fly/domain-list-community) با `@attribute`هایشان (`geosite:google@cn`) و برچسب‌های این پروژه |
+| `geoip.dat` | همه کشورها از [DB-IP](https://db-ip.com) (`geoip:ir`، `geoip:us` و …)، به‌علاوه `private` و برچسب‌های این پروژه |
 
-!!! warning "این فایل‌ها فقط برچسب‌های بالا را دارند"
-    اگر فایل‌های geo پیش‌فرض برنامه را با این‌ها جایگزین کنید، قوانینی که از برچسب‌های دیگر استفاده می‌کنند
-    (`geosite:google`، `geoip:cn`، `geosite:category-ads-all`) دیگر کار نمی‌کنند. یا آن قوانین را عوض کنید،
-    یا فایل‌های پیش‌فرض را نگه دارید و این‌ها را با نام دیگری لود کنید (فقط Xray):
+`geosite:ir` و `geoip:ir` همان لیست‌های v2fly و DB-IP هستند که منابع خود این پروژه به آن‌ها اضافه شده، و
+`geosite:category-ads-all` لیست تبلیغات v2fly به‌علاوه لیست ماست. برچسب‌های این پروژه شامل `malware`،
+`phishing`، `cryptominers`، `sanctioned`، `social`، `nsfw`، `tracking`، `ads-lite`، `cdn`، `cloudflare`،
+`telegram`، `tor` و بیشتر هم هست: ببینید [صفحه اول](index.md#tags-made-by-this-project).
+
+!!! warning "قبل از جایگزین کردن فایل‌های geo پیش‌فرض چک کنید"
+    `geosite.dat` کپی کامل فایل v2fly است، پس قوانین فعلی کار می‌کنند. `geoip.dat` کشورها و لیست‌های شبکه را
+    دارد، ولی همه برچسب‌های فایل پیش‌فرض را ندارد (مثلاً برچسب سرویس‌هایی مثل `geoip:google` ممکن است نباشد).
+    برای اینکه فایل‌های پیش‌فرض را نگه دارید و این‌ها را با نام دیگری لود کنید (فقط Xray):
 
     ```
-    ext:iran-geosite.dat:ads
+    ext:iran-geosite.dat:ir
     ext:iran-geoip.dat:ir
     ```
 
 ## نمونه مسیریابی
-
-`xray-routing.json` همان ترتیب کانفیگ Shadowrocket را دارد:
-
-[:material-download: دانلود xray-routing.json](https://github.com/split-route/routing-rules/releases/latest/download/xray-routing.json){ .md-button .md-button--primary }
 
 ```json
 {
   "routing": {
     "domainStrategy": "IPIfNonMatch",
     "rules": [
-      { "type": "field", "ip": ["geoip:ir-injected"], "outboundTag": "block" },
       { "type": "field", "domain": ["geosite:private"], "outboundTag": "direct" },
       { "type": "field", "ip": ["geoip:private"], "outboundTag": "direct" },
-      { "type": "field", "domain": ["geosite:malware", "geosite:phishing", "geosite:cryptominers", "geosite:ads"], "outboundTag": "block" },
-      { "type": "field", "ip": ["geoip:ir-injected", "geoip:malware", "geoip:phishing"], "outboundTag": "block" },
-      { "type": "field", "domain": ["geosite:sanctioned"], "outboundTag": "proxy" },
+      { "type": "field", "domain": ["geosite:malware", "geosite:phishing", "geosite:category-ads-all"], "outboundTag": "block" },
       { "type": "field", "domain": ["geosite:ir"], "outboundTag": "direct" },
       { "type": "field", "ip": ["geoip:ir"], "outboundTag": "direct" },
       { "type": "field", "network": "tcp,udp", "outboundTag": "proxy" }
@@ -64,19 +63,11 @@ https://github.com/split-route/routing-rules/releases/latest/download/geoip.dat
 }
 ```
 
-به outboundهایی با برچسب `proxy`، `direct` و `block` (blackhole) نیاز دارد. قانون اول آدرس‌های صفحه
-مسدودسازی DNS ایران را قبل از قانون IP خصوصی مسدود می‌کند، چون در بازه `10.0.0.0/8` قرار دارند.
-`IPIfNonMatch` دامنه‌هایی را که با هیچ قانون دامنه‌ای تطبیق پیدا نکردند resolve می‌کند، پس `geoip:ir` سایت‌های
-ایرانی‌ای را که در `geosite:ir` نیستند هم پوشش می‌دهد.
-
-## DNS
-
-`xray-dns.json` یک بلوک `dns` است: دامنه‌های ایرانی (`geosite:ir`) از DNS سیستم و بقیه از DNS-over-HTTPS
-(`https://1.1.1.1/dns-query`) استفاده می‌کنند که مسیریابی بالا آن را از پراکسی عبور می‌دهد.
-
-[:material-download: دانلود xray-dns.json](https://github.com/split-route/routing-rules/releases/latest/download/xray-dns.json){ .md-button .md-button--primary }
+به outboundهایی با برچسب `proxy`، `direct` و `block` (blackhole) نیاز دارد. `IPIfNonMatch` دامنه‌هایی را که با
+هیچ قانون دامنه‌ای تطبیق پیدا نکردند resolve می‌کند، پس `geoip:ir` سایت‌های ایرانی‌ای را که در `geosite:ir`
+نیستند هم پوشش می‌دهد.
 
 ## v2rayN / v2rayNG
 
-این برنامه‌ها به قوانین مسیریابی سفارشی هم نیاز دارند که از این برچسب‌ها استفاده کنند. فایل قوانین آماده و
-مراحل ایمپورت در [راهنمای v2rayN / v2rayNG](v2rayn.md) است.
+دو لینک بالا را در تنظیمات برنامه به‌عنوان فایل‌های geo سفارشی بگذارید و بعد قوانین مسیریابی بسازید که از این
+برچسب‌ها استفاده کنند، مثل نمونه بالا.

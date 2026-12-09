@@ -6,38 +6,31 @@ icon: material/shield-search
 
 The block lists are also published as DNS blocklists, for your own DNS filter at home or on a server.
 
-| File | Contents | Works in |
-|------|----------|----------|
-| `adguard-default.txt` | Everything the default configs block: malware, phishing, cryptominers, ads | AdGuard Home, Pi-hole v6 |
-| `adguard-<list>.txt` | One list, e.g. `adguard-ads.txt`, `adguard-tracking.txt`, `adguard-nsfw.txt` | AdGuard Home, Pi-hole v6 |
-| `hosts-default.txt` | Same as `adguard-default.txt` in hosts format | Pi-hole v5, hosts files |
+| File | Contents |
+|------|----------|
+| `adguard/default.txt` | Everything the default configs block: malware, phishing, cryptominers, ads |
+| `adguard/<tag>.txt` | One list: `category-ads-all`, `malware`, `phishing`, `cryptominers`, `ads-lite`, `tracking`, `nsfw`, `social` |
+
+They work in AdGuard Home and Pi-hole v6.
 
 ## AdGuard Home
 
 **Filters → DNS blocklists → Add blocklist → Add a custom list**, then paste:
 
 ```
-https://github.com/split-route/routing-rules/releases/latest/download/adguard-default.txt
+https://raw.githubusercontent.com/split-route/routing-rules/release/adguard/default.txt
 ```
 
 ## Pi-hole
 
-**Adlists** (v6: **Lists**) → add the URL, then run **Update Gravity**:
+**Lists** → add the URL, then run **Update Gravity**:
 
-=== "Pi-hole v6"
-
-    ```
-    https://github.com/split-route/routing-rules/releases/latest/download/adguard-default.txt
-    ```
-
-=== "Pi-hole v5"
-
-    ```
-    https://github.com/split-route/routing-rules/releases/latest/download/hosts-default.txt
-    ```
+```
+https://raw.githubusercontent.com/split-route/routing-rules/release/adguard/default.txt
+```
 
 !!! note
-    Entries use `||domain^`, which blocks the domain and its subdomains. The hosts format can't express
-    subdomains, so `hosts-default.txt` only blocks the listed domains themselves.
+    Entries use `||domain^`, which blocks the domain and its subdomains. Regular-expression rules are left out.
+    Pi-hole v5 can't read this format; use Pi-hole v6 or AdGuard Home.
 
 Every per-list file: [File URLs](urls.md#adguard-home-and-pi-hole).
