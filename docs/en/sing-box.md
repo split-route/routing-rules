@@ -55,7 +55,7 @@ Every file is `sing-box/domain/<name>.srs` or `sing-box/ip/<name>.srs`. `<name>`
 `geoip-` prefix only for countries:
 
 - **geosite**: every [v2fly domain-list-community](https://github.com/v2fly/domain-list-community) tag
-  (`domain/google.srs`, `domain/category-ads-all.srs`…), plus one list per attribute (`domain/google_cn.srs`).
+  (`domain/google.srs`, `domain/category-ads-all.srs`…), plus one list per attribute (`domain/google-cn.srs`).
 - **geoip**: every country (`ip/geoip-us.srs`, `ip/geoip-de.srs`…) from [DB-IP](https://db-ip.com), plus `ip/private.srs` and our IP-only lists.
 - **Ours**: `ir` (domains and IP ranges), `category-ads-all`, `malware`, `phishing`, `cryptominers`,
   `sanctioned`, `social`, `nsfw`, `tracking`, `ads-lite`, the CDN lists and more. See

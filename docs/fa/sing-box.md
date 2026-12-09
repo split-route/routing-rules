@@ -55,7 +55,7 @@ rule-setها از طریق `proxy` دانلود (`download_detour`) و خودک�
 پیشوند `geosite-` یا `geoip-` دارد:
 
 - **geosite**: همه برچسب‌های [v2fly domain-list-community](https://github.com/v2fly/domain-list-community)
-  (`domain/google.srs`، `domain/category-ads-all.srs` و …) و برای هر attribute یک لیست جدا (`domain/google_cn.srs`).
+  (`domain/google.srs`، `domain/category-ads-all.srs` و …) و برای هر attribute یک لیست جدا (`domain/google-cn.srs`).
 - **geoip**: همه کشورها (`ip/geoip-us.srs`، `ip/geoip-de.srs` و …) از [DB-IP](https://db-ip.com)، به‌علاوه `ip/private.srs` و لیست‌های فقط IP این پروژه.
 - **برچسب‌های این پروژه**: `ir` (دامنه و بازه IP)، `category-ads-all`، `malware`، `phishing`، `cryptominers`،
   `sanctioned`، `social`، `nsfw`، `tracking`، `ads-lite`، لیست‌های CDN و بیشتر. ببینید
