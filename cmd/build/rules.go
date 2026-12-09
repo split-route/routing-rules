@@ -91,7 +91,7 @@ func checkCanaries(path string, cats []Category, sets map[string]catRules) (cs [
 }
 
 // toolCheck is one known answer for cmd/verify to test against a compiled
-// sing-box rule-set: File is a rule-set name ("geosite-ir"); Match says
+// sing-box rule-set: File is its path below sing-box/ without extension ("domain/geosite-ir"); Match says
 // whether it must match Q.
 type toolCheck struct {
 	File  string `json:"file"`
@@ -101,7 +101,7 @@ type toolCheck struct {
 
 // toolChecks turns the canaries into checks of the compiled rule-sets, so
 // data/canaries.txt is the one list of known answers.
-func toolChecks(cs []canary, cats []Category, r confRules) []toolCheck {
+func toolChecks(w World, cs []canary, cats []Category, r confRules) []toolCheck {
 	tagOf := map[string]string{"ir TLD": "ir"} // canary list name -> published tag
 	for _, c := range cats {
 		tagOf[c.Name] = c.TagName()
@@ -109,17 +109,17 @@ func toolChecks(cs []canary, cats []Category, r confRules) []toolCheck {
 	have := map[string]bool{}
 	for _, ref := range slices.Concat(r.Early, r.Private, r.Reject, r.Proxy, r.Direct) {
 		if ref.Sites {
-			have["geosite-"+ref.Tag] = true
+			have["domain/"+w.fileName("geosite", ref.Tag)] = true
 		}
 		if ref.IPs {
-			have["geoip-"+ref.Tag] = true
+			have["ip/"+w.fileName("geoip", ref.Tag)] = true
 		}
 	}
 	var out []toolCheck
 	for _, c := range cs {
-		kind := "geosite-"
+		kind := "domain/"
 		if _, err := netip.ParseAddr(c.q); err == nil {
-			kind = "geoip-"
+			kind = "ip/"
 		}
 		if c.list == "" { // default rule: no rule-set the configs use may match
 			for _, f := range slices.Sorted(maps.Keys(have)) {
@@ -129,7 +129,7 @@ func toolChecks(cs []canary, cats []Category, r confRules) []toolCheck {
 			}
 			continue
 		}
-		if f := kind + tagOf[c.list]; have[f] {
+		if f := kind + w.fileName(map[string]string{"domain/": "geosite", "ip/": "geoip"}[kind], tagOf[c.list]); have[f] {
 			out = append(out, toolCheck{f, c.q, true})
 		}
 	}
@@ -187,28 +187,28 @@ func buildConfRules(cats []Category, sets map[string]catRules) confRules {
 }
 
 // shadowrocketRules turns refs into RULE-SET lines pointing at the lists on the release branch.
-func shadowrocketRules(base, action string, refs []ruleRef) []emit.ConfRule {
+func shadowrocketRules(w World, base, action string, refs []ruleRef) []emit.ConfRule {
 	var out []emit.ConfRule
 	for _, r := range refs {
 		if r.Sites {
-			out = append(out, emit.ConfRule{URL: base + "/shadowrocket/domain/" + r.Tag + ".list", Action: action})
+			out = append(out, emit.ConfRule{URL: base + "/shadowrocket/domain/" + w.fileName("geosite", r.Tag) + ".list", Action: action})
 		}
 		if r.IPs {
-			out = append(out, emit.ConfRule{URL: base + "/shadowrocket/ip/" + ipFileName(r.Tag) + ".list", Action: action})
+			out = append(out, emit.ConfRule{URL: base + "/shadowrocket/ip/" + w.fileName("geoip", r.Tag) + ".list", Action: action})
 		}
 	}
 	return out
 }
 
 // srsURLs lists the sing-box rule-sets of refs on the release branch.
-func srsURLs(base string, refs ...[]ruleRef) []string {
+func srsURLs(w World, base string, refs ...[]ruleRef) []string {
 	var out []string
 	for _, r := range slices.Concat(refs...) {
 		if r.Sites {
-			out = append(out, base+"/sing-box/geosite/geosite-"+r.Tag+".srs")
+			out = append(out, base+"/sing-box/domain/"+w.fileName("geosite", r.Tag)+".srs")
 		}
 		if r.IPs {
-			out = append(out, base+"/sing-box/geoip/geoip-"+r.Tag+".srs")
+			out = append(out, base+"/sing-box/ip/"+w.fileName("geoip", r.Tag)+".srs")
 		}
 	}
 	return out

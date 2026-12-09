@@ -44,7 +44,7 @@ icon: material/rocket-launch-outline
 
 ## ترتیب قوانین
 
-لیست‌ها در شاخه `release` هستند: `shadowrocket/domain/<tag>.list` و `shadowrocket/ip/<tag>.list`. لیست IP کشورها با نام `geoip-<cc>` است (`shadowrocket/ip/geoip-us.list`).
+لیست‌ها در شاخه `release` هستند: `shadowrocket/domain/<tag>.list` و `shadowrocket/ip/<tag>.list`. لیست کشورها با نام `geoip-<cc>` و `geosite-<cc>` است (`shadowrocket/ip/geoip-us.list`).
 
 | # | قانون | عمل |
 |---|-------|-----|

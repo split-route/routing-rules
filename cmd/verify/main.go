@@ -17,14 +17,14 @@ import (
 )
 
 type check struct {
-	File  string `json:"file"` // rule-set name, e.g. geosite-ir
+	File  string `json:"file"` // path below -srs without extension, e.g. domain/geosite-ir
 	Q     string `json:"q"`
 	Match bool   `json:"match"`
 }
 
 func main() {
 	checksPath := flag.String("checks", "out/checks.json", "checks written by cmd/build")
-	srsDir := flag.String("srs", "out/tree/sing-box", "compiled sing-box rule-sets (geosite/, geoip/)")
+	srsDir := flag.String("srs", "out/tree/sing-box", "compiled sing-box rule-sets (domain/, ip/)")
 	flag.Parse()
 	log.SetFlags(0)
 
@@ -68,8 +68,7 @@ func checkSRS(dir string, checks []check) []string {
 			defer wg.Done()
 			sem <- struct{}{}
 			defer func() { <-sem }()
-			kind, _, _ := strings.Cut(c.File, "-") // geosite-ir -> geosite/geosite-ir.srs
-			out, _ := exec.Command("sing-box", "rule-set", "match", "-f", "binary", filepath.Join(dir, kind, c.File+".srs"), c.Q).CombinedOutput()
+			out, _ := exec.Command("sing-box", "rule-set", "match", "-f", "binary", filepath.Join(dir, c.File+".srs"), c.Q).CombinedOutput()
 			if strings.Contains(string(out), "match rules") != c.Match {
 				mu.Lock()
 				bad = append(bad, fmt.Sprintf("sing-box: %s.srs %s %s", c.File, want(c.Match), c.Q))

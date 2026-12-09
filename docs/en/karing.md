@@ -31,17 +31,17 @@ Karing downloads the rule-sets itself and refreshes them, so you don't need to r
 
 ## What it contains
 
-| Group | Action | Rule-sets |
+| Group | Action | Rule-sets (`sing-box/` folder and name) |
 |-------|--------|-----------|
-| 🚫 Block | `block` | `geoip-ir-injected` (DNS block-page addresses), `geosite-malware`, `geoip-malware`, `geosite-phishing`, `geoip-phishing`, `geosite-cryptominers`, `geosite-category-ads-all` |
-| ✅ Direct | `direct` | `geosite-private`, `geoip-private` (local names and private ranges), `geosite-ir`, `geoip-ir` |
+| 🚫 Block | `block` | `ip/ir-injected` (DNS block-page addresses), `domain/malware`, `ip/malware`, `domain/phishing`, `ip/phishing`, `domain/cryptominers`, `domain/category-ads-all` |
+| ✅ Direct | `direct` | `domain/private`, `ip/private` (local names and private ranges), `domain/geosite-ir`, `ip/geoip-ir` |
 
-Everything else goes through the proxy you select in Karing. `geosite-ir` already includes the `.ir` and
+Everything else goes through the proxy you select in Karing. `domain/geosite-ir` already includes the `.ir` and
 `.ایران` TLDs, so you don't need a separate `.ir` rule.
 
 !!! tip "Adding your own rules"
     You can add your own domains (for example `domain_suffix` or `domain_regex`) to either group in Karing.
     Importing a new copy of this file may replace those edits, so keep your own rules in a separate group.
 
-To use more rule-sets (`geosite-nsfw`, `geoip-telegram`, any v2fly tag…), add their `.srs` URLs to a group; see
+To use more rule-sets (`domain/nsfw`, `ip/telegram`, any v2fly tag…), add their `.srs` URLs to a group; see
 [sing-box](sing-box.md#tags).

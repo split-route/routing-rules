@@ -14,8 +14,8 @@ Every tag is also published as a plain text list, and every IP tag as a MikroTik
 | `txt/ip/<tag>.txt` | One IP range per line, IPv4 and IPv6 |
 | `txt/domain/<tag>.txt` | One domain per line, no prefixes. Treat each as the domain and its subdomains. Keyword and regex rules are left out |
 
-In the text, Shadowrocket and MikroTik folders, country IP lists are named `geoip-<cc>` (`geoip-us`, `geoip-ir`);
-other IP tags keep their name (`cdn`, `telegram`).
+Files of countries are named `geoip-<cc>` for IP lists and `geosite-<cc>` for domain lists (`geoip-us`, `geosite-ir`);
+other tags keep their name (`cdn`, `telegram`, `google`).
 
 Example: the Iranian IP ranges.
 
