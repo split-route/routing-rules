@@ -1,0 +1,50 @@
+# routing-rules: IP ranges as the RouterOS address list "geoip-sj".
+# Re-running replaces the list.
+/ip firewall address-list remove [find list="geoip-sj"]
+/ip firewall address-list
+add list=geoip-sj address=212.105.148.0/23
+/ipv6 firewall address-list remove [find list="geoip-sj"]
+/ipv6 firewall address-list
+add list=geoip-sj address=2001:470:88a7::/48
+add list=geoip-sj address=2001:470:f6c3::/48
+add list=geoip-sj address=2001:4b28:1500::/40
+add list=geoip-sj address=2401:b60:1db0::/44
+add list=geoip-sj address=2401:af20:1bd1::/48
+add list=geoip-sj address=2600:70ff:a75c::/48
+add list=geoip-sj address=2600:70ff:a952::/48
+add list=geoip-sj address=2600:70ff:aaa3::/48
+add list=geoip-sj address=2602:814:ff20::/46
+add list=geoip-sj address=2606:40:21c2::/48
+add list=geoip-sj address=2a01:528:1500::/40
+add list=geoip-sj address=2a04:1d44:1500::/40
+add list=geoip-sj address=2a04:1d45:1500::/40
+add list=geoip-sj address=2a04:1d46:1500::/40
+add list=geoip-sj address=2a04:1d47:1500::/40
+add list=geoip-sj address=2a07:d887:c700::/40
+add list=geoip-sj address=2a09:4c0:cf00::/40
+add list=geoip-sj address=2a09:bac4:638::/45
+add list=geoip-sj address=2a09:bac4:1638::/45
+add list=geoip-sj address=2a0a:6040:f33::/48
+add list=geoip-sj address=2a0a:6044:77c9::/48
+add list=geoip-sj address=2a0c:9a46:3c9::/48
+add list=geoip-sj address=2a0c:b641:82::/48
+add list=geoip-sj address=2a0d:2684:c9::/48
+add list=geoip-sj address=2a0d:3341:e800::/40
+add list=geoip-sj address=2a0e:4007:f::/48
+add list=geoip-sj address=2a0e:4007:22::/48
+add list=geoip-sj address=2a0e:4007:33::/48
+add list=geoip-sj address=2a0e:97c0:4bca::/48
+add list=geoip-sj address=2a0f:1cc1:bc40::/44
+add list=geoip-sj address=2a0f:1cc5:1f33::/48
+add list=geoip-sj address=2a10:24c0:2c4::/48
+add list=geoip-sj address=2a10:24c0:248c::/48
+add list=geoip-sj address=2a10:24c4:dc0::/44
+add list=geoip-sj address=2a10:24c4:4dc0::/44
+add list=geoip-sj address=2a10:fa81:18c8::/48
+add list=geoip-sj address=2a11:3a81:e000::/35
+add list=geoip-sj address=2a12:f381:1500::/40
+add list=geoip-sj address=2a12:f382:1500::/40
+add list=geoip-sj address=2a13:aac7:30::/44
+add list=geoip-sj address=2a13:c8c4:fdc2::/48
+add list=geoip-sj address=2a14:2d45:c700::/40
+add list=geoip-sj address=2a14:7580:cfc8::/48

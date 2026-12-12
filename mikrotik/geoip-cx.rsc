@@ -1,0 +1,52 @@
+# routing-rules: IP ranges as the RouterOS address list "geoip-cx".
+# Re-running replaces the list.
+/ip firewall address-list remove [find list="geoip-cx"]
+/ip firewall address-list
+/ipv6 firewall address-list remove [find list="geoip-cx"]
+/ipv6 firewall address-list
+add list=geoip-cx address=2001:470:298c::/48
+add list=geoip-cx address=2001:470:69f0::/48
+add list=geoip-cx address=2001:470:8035::/48
+add list=geoip-cx address=2001:470:b805::/48
+add list=geoip-cx address=2001:470:ef91::/48
+add list=geoip-cx address=2001:470:f56c::/48
+add list=geoip-cx address=2001:470:f83e::/48
+add list=geoip-cx address=2001:470:f9aa::/48
+add list=geoip-cx address=2001:470:fa97::/48
+add list=geoip-cx address=2001:470:fb6a::/48
+add list=geoip-cx address=2001:470:fc49::/48
+add list=geoip-cx address=2001:470:fcbe::/48
+add list=geoip-cx address=2001:470:fdd1::/48
+add list=geoip-cx address=2001:470:fe69::/48
+add list=geoip-cx address=2401:b60:12e0::/44
+add list=geoip-cx address=2401:af20:1b65::/48
+add list=geoip-cx address=2600:70ff:a534::/48
+add list=geoip-cx address=2600:70ff:a780::/48
+add list=geoip-cx address=2600:70ff:a7bd::/48
+add list=geoip-cx address=2600:70ff:c02f::/48
+add list=geoip-cx address=2600:70ff:c1f5::/48
+add list=geoip-cx address=2602:814:fcd4::/46
+add list=geoip-cx address=2a05:4140:6b::/48
+add list=geoip-cx address=2a07:d887:3500::/40
+add list=geoip-cx address=2a09:4c0:4200::/40
+add list=geoip-cx address=2a09:bac4:1a8::/45
+add list=geoip-cx address=2a09:bac4:11a8::/45
+add list=geoip-cx address=2a0a:6044:7736::/48
+add list=geoip-cx address=2a0c:9a46:336::/48
+add list=geoip-cx address=2a0d:2684:35::/48
+add list=geoip-cx address=2a0e:97c0:4b36::/48
+add list=geoip-cx address=2a0e:b107:2388::/45
+add list=geoip-cx address=2a0f:1cc1:9860::/44
+add list=geoip-cx address=2a0f:9400:616e::/48
+add list=geoip-cx address=2a10:24c0:4440::/48
+add list=geoip-cx address=2a10:24c0:63c0::/48
+add list=geoip-cx address=2a10:24c4:b0c0::/44
+add list=geoip-cx address=2a10:24c4:f0c0::/44
+add list=geoip-cx address=2a10:fa81:1835::/48
+add list=geoip-cx address=2a11:a682:5000::/36
+add list=geoip-cx address=2a12:f381:b200::/40
+add list=geoip-cx address=2a12:f382:b200::/40
+add list=geoip-cx address=2a13:a5c3:d424::/46
+add list=geoip-cx address=2a13:b487:5027::/48
+add list=geoip-cx address=2a14:2d45:3500::/40
+add list=geoip-cx address=2a14:7580:cf35::/48

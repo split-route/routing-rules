@@ -1,0 +1,5 @@
+# NAME: duolingo-ads
+# TOTAL: 3
+DOMAIN-SUFFIX,ads-api.duolingo.com
+DOMAIN-SUFFIX,analytics.vpc.duolingo.com
+DOMAIN-SUFFIX,metrics.duolingo.com

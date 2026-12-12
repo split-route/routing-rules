@@ -1,0 +1,4 @@
+# NAME: cloudflare-telemetry
+# TOTAL: 2
+DOMAIN-SUFFIX,cloudflareinsights-cn.com
+DOMAIN-SUFFIX,cloudflareinsights.com

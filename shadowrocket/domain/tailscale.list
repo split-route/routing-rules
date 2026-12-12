@@ -1,0 +1,5 @@
+# NAME: tailscale
+# TOTAL: 3
+DOMAIN-SUFFIX,tailscale.com
+DOMAIN-SUFFIX,tailscale.io
+DOMAIN-SUFFIX,ts.net
