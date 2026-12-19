@@ -1,0 +1,4 @@
+# NAME: mozilla-telemetry
+# TOTAL: 2
+DOMAIN,incoming-telemetry.thunderbird.net
+DOMAIN,incoming.telemetry.mozilla.org

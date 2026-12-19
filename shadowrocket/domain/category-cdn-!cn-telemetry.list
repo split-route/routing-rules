@@ -1,0 +1,5 @@
+# NAME: category-cdn-!cn-telemetry
+# TOTAL: 3
+DOMAIN-SUFFIX,akstat.io
+DOMAIN-SUFFIX,cloudflareinsights-cn.com
+DOMAIN-SUFFIX,cloudflareinsights.com

@@ -1,0 +1,4 @@
+# NAME: iqiyi-telemetry
+# TOTAL: 2
+DOMAIN-SUFFIX,ifacelog.iqiyi.com
+DOMAIN-SUFFIX,mbdlog.iqiyi.com
