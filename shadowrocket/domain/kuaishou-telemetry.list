@@ -1,0 +1,5 @@
+# NAME: kuaishou-telemetry
+# TOTAL: 3
+DOMAIN,apilog-web.acfun.cn
+DOMAIN,log-sdk.gifshow.com
+DOMAIN,wlog.kuaishou.com

@@ -1,0 +1,56 @@
+# routing-rules: IP ranges as the RouterOS address list "geoip-gs".
+# Re-running replaces the list.
+/ip firewall address-list remove [find list="geoip-gs"]
+/ip firewall address-list
+add list=geoip-gs address=41.78.229.53/32
+add list=geoip-gs address=41.78.229.54/31
+add list=geoip-gs address=41.78.229.56/29
+add list=geoip-gs address=41.78.229.64/26
+add list=geoip-gs address=41.78.229.128/26
+add list=geoip-gs address=41.78.229.192/27
+add list=geoip-gs address=41.78.229.224/28
+add list=geoip-gs address=41.78.229.240/29
+add list=geoip-gs address=41.78.229.248/30
+add list=geoip-gs address=41.78.229.252/31
+add list=geoip-gs address=41.78.229.254/32
+add list=geoip-gs address=179.64.28.0/23
+add list=geoip-gs address=197.215.211.32/27
+add list=geoip-gs address=197.215.211.64/26
+add list=geoip-gs address=197.215.211.128/28
+/ipv6 firewall address-list remove [find list="geoip-gs"]
+/ipv6 firewall address-list
+add list=geoip-gs address=2001:470:224d::/48
+add list=geoip-gs address=2001:470:fff9::/48
+add list=geoip-gs address=2001:4b28:d100::/40
+add list=geoip-gs address=2401:b60:1d50::/44
+add list=geoip-gs address=2401:af20:1b7e::/48
+add list=geoip-gs address=2602:814:fd64::/46
+add list=geoip-gs address=2605:59c0:6800::/40
+add list=geoip-gs address=2a01:528:d100::/40
+add list=geoip-gs address=2a05:dfc1:8c11::/48
+add list=geoip-gs address=2a07:d887:5900::/40
+add list=geoip-gs address=2a09:4c0:6400::/40
+add list=geoip-gs address=2a09:bac4:2c8::/45
+add list=geoip-gs address=2a09:bac4:12c8::/45
+add list=geoip-gs address=2a0a:6044:775a::/48
+add list=geoip-gs address=2a0b:4e07:531e::/48
+add list=geoip-gs address=2a0c:9a46:35a::/48
+add list=geoip-gs address=2a0d:2684:5a::/48
+add list=geoip-gs address=2a0e:4001:905::/48
+add list=geoip-gs address=2a0e:4007:c::/48
+add list=geoip-gs address=2a0e:4007:1f::/48
+add list=geoip-gs address=2a0e:4007:30::/48
+add list=geoip-gs address=2a0e:97c0:4b5b::/48
+add list=geoip-gs address=2a0f:1cc1:fd70::/44
+add list=geoip-gs address=2a10:24c0:bbd4::/48
+add list=geoip-gs address=2a10:24c0:de3c::/48
+add list=geoip-gs address=2a10:24c4:ac40::/44
+add list=geoip-gs address=2a10:24c4:ec40::/44
+add list=geoip-gs address=2a10:fa81:1859::/48
+add list=geoip-gs address=2a12:f381:d100::/40
+add list=geoip-gs address=2a12:f382:d100::/40
+add list=geoip-gs address=2a13:b487:5034::/48
+add list=geoip-gs address=2a14:2d45:5900::/40
+add list=geoip-gs address=2a14:7580:cf59::/48
+add list=geoip-gs address=2a14:7583:ef4c::/48
+add list=geoip-gs address=2a14:7583:ef4e::/48

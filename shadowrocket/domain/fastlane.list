@@ -1,0 +1,4 @@
+# NAME: fastlane
+# TOTAL: 2
+DOMAIN-SUFFIX,fastlane.ci
+DOMAIN-SUFFIX,fastlane.tools
