@@ -1,0 +1,4 @@
+# NAME: mindbox-telemetry
+# TOTAL: 2
+DOMAIN,sentry.mindbox.ru
+DOMAIN,sentry.popmechanic.ru

@@ -1,0 +1,4 @@
+# NAME: zhihu-telemetry
+# TOTAL: 2
+DOMAIN-SUFFIX,crash2.zhihu.com
+DOMAIN-SUFFIX,zhihu-web-analytics.zhihu.com

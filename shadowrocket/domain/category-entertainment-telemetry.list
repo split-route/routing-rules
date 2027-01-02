@@ -1,0 +1,8 @@
+# NAME: category-entertainment-telemetry
+# TOTAL: 6
+DOMAIN-SUFFIX,analytics-sg.tiktok.com
+DOMAIN-SUFFIX,analytics.tiktok.com
+DOMAIN-SUFFIX,insights-collector.gog.com
+DOMAIN-SUFFIX,log-upload-os.hoyoverse.com
+DOMAIN,disney.my.sentry.io
+DOMAIN,sentry.ppy.sh

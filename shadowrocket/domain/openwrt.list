@@ -1,0 +1,4 @@
+# NAME: openwrt
+# TOTAL: 2
+DOMAIN-SUFFIX,lede-project.org
+DOMAIN-SUFFIX,openwrt.org

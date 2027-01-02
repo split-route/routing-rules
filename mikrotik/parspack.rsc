@@ -1,0 +1,54 @@
+# routing-rules: IP ranges as the RouterOS address list "parspack".
+# Re-running replaces the list.
+/ip firewall address-list remove [find list="parspack"]
+/ip firewall address-list
+add list=parspack address=2.144.23.191/32
+add list=parspack address=5.160.143.64/28
+add list=parspack address=31.214.248.208/28
+add list=parspack address=45.32.131.160/28
+add list=parspack address=45.32.154.64/28
+add list=parspack address=45.76.132.16/28
+add list=parspack address=45.77.211.208/28
+add list=parspack address=45.77.223.80/28
+add list=parspack address=45.139.11.144/28
+add list=parspack address=45.139.11.240/28
+add list=parspack address=64.176.15.176/28
+add list=parspack address=64.176.64.80/28
+add list=parspack address=65.20.72.128/28
+add list=parspack address=65.20.113.240/28
+add list=parspack address=77.237.66.128/28
+add list=parspack address=79.175.148.128/28
+add list=parspack address=84.17.42.173/32
+add list=parspack address=84.17.42.174/31
+add list=parspack address=84.17.42.224/28
+add list=parspack address=87.236.161.96/28
+add list=parspack address=89.36.162.32/28
+add list=parspack address=89.187.169.11/32
+add list=parspack address=89.187.169.12/31
+add list=parspack address=89.187.169.48/28
+add list=parspack address=94.182.153.64/28
+add list=parspack address=95.179.140.112/28
+add list=parspack address=95.179.164.96/28
+add list=parspack address=95.179.220.128/28
+add list=parspack address=130.185.79.128/28
+add list=parspack address=139.84.177.16/28
+add list=parspack address=139.84.236.0/28
+add list=parspack address=144.202.58.96/28
+add list=parspack address=144.202.78.96/28
+add list=parspack address=144.202.114.128/28
+add list=parspack address=155.138.162.96/28
+add list=parspack address=158.51.122.240/28
+add list=parspack address=158.247.223.48/28
+add list=parspack address=167.179.93.112/28
+add list=parspack address=185.208.173.0/24
+add list=parspack address=185.239.1.0/24
+add list=parspack address=194.26.195.0/24
+add list=parspack address=195.88.208.176/28
+add list=parspack address=195.181.174.64/28
+add list=parspack address=207.148.69.96/28
+add list=parspack address=208.85.22.32/28
+add list=parspack address=213.183.48.16/28
+add list=parspack address=216.238.117.0/28
+add list=parspack address=217.197.97.48/28
+/ipv6 firewall address-list remove [find list="parspack"]
+/ipv6 firewall address-list

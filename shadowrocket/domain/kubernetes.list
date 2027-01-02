@@ -1,0 +1,4 @@
+# NAME: kubernetes
+# TOTAL: 2
+DOMAIN-SUFFIX,k8s.io
+DOMAIN-SUFFIX,kubernetes.io

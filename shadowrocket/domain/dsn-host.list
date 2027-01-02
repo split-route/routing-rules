@@ -1,0 +1,5 @@
+# NAME: dsn-host
+# TOTAL: 3
+DOMAIN-SUFFIX,ds-servers.com
+DOMAIN-SUFFIX,dsn.host
+DOMAIN-SUFFIX,dsncdn.net

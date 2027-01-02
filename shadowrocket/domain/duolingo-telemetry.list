@@ -1,0 +1,4 @@
+# NAME: duolingo-telemetry
+# TOTAL: 2
+DOMAIN-SUFFIX,analytics.vpc.duolingo.com
+DOMAIN-SUFFIX,metrics.duolingo.com
